@@ -117,6 +117,32 @@ test("a finished session sums up what changed and offers the diff; a replay says
   await expect(summary).toHaveCount(0);
 });
 
+test("a checkpoint previews what restoring undoes, then puts the files back and keeps the conversation", async ({ page }) => {
+  await open(page);
+  await startTask(page, "Fix the broken link");
+  const checkpoint = page.getByText(/^Checkpoint:/);
+  // Nothing to restore until an edit lands and the run is over.
+  await expect(status(page)).toHaveText("Waiting for you");
+  await expect(checkpoint).toHaveCount(0);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(status(page)).toHaveText("Done");
+
+  await expect(checkpoint).toHaveText("Checkpoint: 1 change since");
+  await checkpoint.click();
+  const conversation = page.getByRole("list", { name: "Conversation" });
+  await expect(conversation).toContainText("Edit index.html +1 −1");
+  const entries = await conversation.locator(":scope > li").count();
+  await page.getByRole("button", { name: "Restore files to here" }).press("Enter");
+
+  // The edit is undone, the conversation is all still there, and focus lands on what happened.
+  const notice = conversation.getByText(/^Files restored to how they were before “Someone reported/);
+  await expect(notice).toBeFocused();
+  await expect(notice).toContainText("1 change undone.");
+  await expect(conversation.locator(":scope > li")).toHaveCount(entries + 1);
+  await expect(checkpoint).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "No files changed" })).toContainText("Edits: 1 undone.");
+});
+
 test("rejecting an edit sends the reason back and changes nothing", async ({ page }) => {
   await open(page);
   await startTask(page, "Fix the broken link");

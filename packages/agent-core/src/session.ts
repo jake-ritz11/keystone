@@ -87,6 +87,8 @@ export interface SessionState {
   blocks: Record<number, string>;
   /** Counter for generated item ids, kept in the state so the reducer stays pure. */
   seq: number;
+  /** The files as they were when each message was sent, by the message's item id. */
+  checkpoints: Record<string, Workspace>;
   error?: string;
 }
 
@@ -107,6 +109,7 @@ export type Action =
   | { type: "reject"; id: string; reason?: string }
   | { type: "approve_plan"; feedback?: string }
   | { type: "undo"; id: string }
+  | { type: "restore"; id: string }
   | { type: "review_done" }
   | { type: "note"; text: string }
   | { type: "interrupt" }
@@ -127,6 +130,7 @@ export function createSession(workspace: Workspace, variant: Variant = DEFAULT_V
     usage: { input: 0, output: 0 },
     blocks: {},
     seq: 0,
+    checkpoints: {},
   };
 }
 
@@ -145,12 +149,17 @@ export function reduce(state: SessionState, action: Action): SessionState {
     case "user_message": {
       const text = action.text.trim();
       if (!text || state.status === "streaming") return state;
+      const userId = id(state, "user");
+      // Notes from after the last turn (an undo, a restore) go ahead of the message.
+      const notes = state.notes.map((note) => `Note from the user: ${note}`);
       return {
         ...state,
         status: "ready",
         error: undefined,
-        messages: [...state.messages, { role: "user", content: text }],
-        items: [...state.items, { type: "user", id: id(state, "user"), text }],
+        notes: [],
+        messages: [...state.messages, { role: "user", content: [...notes, text].join("\n\n") }],
+        items: [...state.items, { type: "user", id: userId, text }],
+        checkpoints: { ...state.checkpoints, [userId]: state.workspace },
         seq: state.seq + 1,
       };
     }
@@ -203,6 +212,28 @@ export function reduce(state: SessionState, action: Action): SessionState {
       }));
       // The model already saw this change succeed. Tell it on the next turn.
       return { ...next, notes: [...next.notes, `The user undid your change to ${item.change.path}.`] };
+    }
+
+    case "restore": {
+      const workspace = state.checkpoints[action.id];
+      if (!workspace || !RESTING.includes(state.status)) return state;
+      const undone = changesSince(state, action.id);
+      if (undone.length === 0) return state;
+      const reverted = new Set(undone.map((i) => i.id));
+      const message = state.items.find((i) => i.id === action.id) as Extract<Item, { type: "user" }>;
+      const files = [...new Set(undone.map((i) => i.change!.path))];
+      const items = state.items.map((i) => (reverted.has(i.id) ? { ...(i as ToolItem), status: "reverted" as const, unreviewed: false } : i));
+      const stillUnreviewed = items.some((i) => i.type === "tool" && i.unreviewed);
+      const text = `Files restored to how they were before “${message.text}”. ${undone.length} ${undone.length === 1 ? "change" : "changes"} undone.`;
+      return {
+        ...state,
+        workspace,
+        status: state.status === "review" && !stillUnreviewed ? "done" : state.status,
+        items: [...items, notice(state, "info", text)],
+        // The model saw these changes succeed; the conversation stays, so tell it.
+        notes: [...state.notes, `The user restored the files to how they were before their message "${message.text}". These files were put back: ${files.join(", ")}.`],
+        seq: state.seq + 1,
+      };
     }
 
     case "review_done": {
@@ -434,6 +465,21 @@ function finish(state: SessionState): SessionState {
   }
   const unreviewed = state.items.some((i) => i.type === "tool" && i.unreviewed);
   return { ...state, status: unreviewed ? "review" : "done" };
+}
+
+/** States where nothing is in flight, so files can be restored. */
+const RESTING: Status[] = ["done", "review", "stopped", "error"];
+
+/** Changes still applied that came after a message: what restoring to it would undo. */
+export function changesSince(state: SessionState, messageId: string): ToolItem[] {
+  const start = state.items.findIndex((i) => i.id === messageId);
+  if (start < 0 || !state.checkpoints[messageId]) return [];
+  return state.items.slice(start + 1).filter((i): i is ToolItem => i.type === "tool" && i.status === "applied" && !!i.change);
+}
+
+/** Whether a message's checkpoint can be restored now. */
+export function canRestore(state: SessionState, messageId: string): boolean {
+  return RESTING.includes(state.status) && changesSince(state, messageId).length > 0;
 }
 
 /** Every change applied in this session, oldest first, for review and the summary. */

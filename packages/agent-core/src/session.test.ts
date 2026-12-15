@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type Anthropic from "@anthropic-ai/sdk";
-import { createSession, reduce, type Action, type SessionState, type Variant } from "./session.ts";
+import { canRestore, changesSince, createSession, reduce, type Action, type SessionState, type Variant } from "./session.ts";
 import type { Workspace } from "./workspace.ts";
 
 const WS: Workspace = {
@@ -212,4 +212,46 @@ test("the reducer is pure: the same actions give the same state, ids included", 
   assert.deepEqual(twice, once);
   const ids = once.items.map((i) => i.id);
   assert.equal(new Set(ids).size, ids.length, "ids are unique");
+});
+
+test("restore puts the files back as they were before a message, keeps the conversation, and tells the agent", () => {
+  const fix = { tool: "edit_file", id: "e1", input: { path: "index.html", old_text: "abuot", new_text: "about" } };
+  let s = turn(start({ approval: "auto" }), [fix]);
+  s = turn(s, [{ text: "Fixed." }], "end_turn");
+  s = reduce(s, { type: "user_message", text: "Make the text blue" });
+  s = turn(s, [{ tool: "edit_file", id: "e2", input: { path: "styles.css", old_text: "black", new_text: "blue" } }]);
+  s = turn(s, [{ tool: "create_file", id: "e3", input: { path: "notes.md", content: "hi" } }]);
+  s = turn(s, [{ text: "Done." }], "end_turn");
+  assert.equal(s.status, "done");
+  const second = s.items.find((i) => i.type === "user" && i.text === "Make the text blue")!.id;
+
+  // Each message has a checkpoint; the second one would undo the two changes after it.
+  assert.deepEqual(changesSince(s, second).map((i) => i.id), ["e2", "e3"]);
+  assert.equal(canRestore(s, second), true);
+  const messages = s.messages.length;
+
+  s = reduce(s, { type: "restore", id: second });
+  assert.deepEqual(s.workspace, { ...WS, "index.html": '<a href="about.html">About</a>\n' });
+  assert.deepEqual([tool(s, "e1").status, tool(s, "e2").status, tool(s, "e3").status], ["applied", "reverted", "reverted"]);
+  assert.equal(s.messages.length, messages, "the conversation is never rewritten");
+  assert.match((s.items.at(-1) as { text: string }).text, /before “Make the text blue”\. 2 changes undone\./);
+  assert.equal(canRestore(s, second), false, "nothing left to restore");
+
+  // The agent hears about it with the next message.
+  s = reduce(s, { type: "user_message", text: "Try green instead" });
+  const sent = s.messages.at(-1)!.content as string;
+  assert.match(sent, /^Note from the user: The user restored the files .* styles\.css, notes\.md\.\n\nTry green instead$/);
+  assertValidConversation(s.messages);
+
+  // Restoring to the first message undoes the rest.
+  s = turn(s, [{ text: "OK." }], "end_turn");
+  s = reduce(s, { type: "restore", id: "user-1" });
+  assert.deepEqual(s.workspace, WS);
+});
+
+test("restore waits until nothing is in flight", () => {
+  let s = turn(start({ approval: "auto" }), [{ tool: "edit_file", id: "e1", input: { path: "index.html", old_text: "abuot", new_text: "about" } }]);
+  assert.equal(s.status, "ready");
+  assert.equal(canRestore(s, "user-1"), false);
+  assert.equal(reduce(s, { type: "restore", id: "user-1" }), s);
 });

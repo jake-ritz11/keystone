@@ -5,7 +5,7 @@
  * not the reason. The only free text in a record is a suggestion the participant writes for the
  * study on purpose.
  */
-import type { Action, SessionState, ToolItem, Variant } from "./session.ts";
+import { canRestore, changesSince, type Action, type SessionState, type ToolItem, type Variant } from "./session.ts";
 
 export type StudyEventKind =
   | "turn_start"
@@ -18,7 +18,8 @@ export type StudyEventKind =
   | "stop"
   | "review_done"
   | "expand"
-  | "follow_up";
+  | "follow_up"
+  | "restore";
 
 export interface StudyEvent {
   /** Milliseconds since the session started. */
@@ -116,6 +117,9 @@ export function studyEvent(action: Action, before: SessionState, t: number): Stu
       return { t, kind: "stop", data: { during: before.status } };
     case "review_done":
       return before.status === "review" ? { t, kind: "review_done" } : null;
+    case "restore":
+      if (!canRestore(before, action.id)) return null;
+      return { t, kind: "restore", data: { changes: changesSince(before, action.id).length } };
     case "user_message":
       // The first message is the task itself; later ones are the participant following up.
       if (!action.text.trim() || before.status === "streaming") return null;

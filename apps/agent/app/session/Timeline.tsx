@@ -1,8 +1,8 @@
 "use client";
 
-import type { Action, Item, SessionState, ToolItem } from "@keystone-ui/agent-core";
+import { canRestore, changesSince, type Action, type Item, type SessionState, type ToolItem } from "@keystone-ui/agent-core";
 import { useEffect, useRef, useState } from "react";
-import { Disclosure, Shimmer, StreamingText } from "@keystone-ui/ui";
+import { Button, Disclosure, Shimmer, StreamingText } from "@keystone-ui/ui";
 import { isWrite, summarize, describeTool } from "./describe";
 import { useSessionLog } from "../study/SessionLog";
 import { RichText } from "./RichText";
@@ -16,7 +16,7 @@ type Row = Item | { type: "group"; id: string; items: ToolItem[] };
  * timeline shows every call, narrative folds reads into one line, outcomes shows only edits.
  */
 export function Timeline({ state, dispatch }: { state: SessionState; dispatch: (a: Action) => void }) {
-  const { visibility, approval } = state.variant;
+  const { visibility } = state.variant;
   const working = state.status === "streaming" || state.status === "ready";
   const rows: Row[] = [];
 
@@ -36,7 +36,7 @@ export function Timeline({ state, dispatch }: { state: SessionState; dispatch: (
     <ol className={styles.timeline} aria-label="Conversation">
       {rows.map((row, i) => (
         <li key={row.id} className={styles.entry} data-type={row.type}>
-          <Entry row={row} live={working && i === rows.length - 1} approval={approval} dispatch={dispatch} />
+          <Entry row={row} live={working && i === rows.length - 1} state={state} dispatch={dispatch} />
         </li>
       ))}
     </ol>
@@ -44,11 +44,16 @@ export function Timeline({ state, dispatch }: { state: SessionState; dispatch: (
 }
 
 /** `live`: this is the newest row and the agent is still working on it. */
-function Entry({ row, live, approval, dispatch }: { row: Row; live: boolean; approval: SessionState["variant"]["approval"]; dispatch: (a: Action) => void }) {
+function Entry({ row, live, state, dispatch }: { row: Row; live: boolean; state: SessionState; dispatch: (a: Action) => void }) {
   const log = useSessionLog();
   switch (row.type) {
     case "user":
-      return <p className={styles.user}>{row.text}</p>;
+      return (
+        <>
+          <p className={styles.user}>{row.text}</p>
+          {canRestore(state, row.id) && <Checkpoint state={state} messageId={row.id} dispatch={dispatch} />}
+        </>
+      );
     case "text":
       return (
         <StreamingText className={styles.text} text={row.text} streaming={row.streaming}>
@@ -59,7 +64,8 @@ function Entry({ row, live, approval, dispatch }: { row: Row; live: boolean; app
       return <Progress text={row.text} live={live} />;
     case "notice":
       return (
-        <p className={styles.notice} data-tone={row.tone}>
+        // Focusable from script, so a restore can move focus to what it did.
+        <p className={styles.notice} data-tone={row.tone} tabIndex={-1}>
           {row.text}
         </p>
       );
@@ -74,8 +80,41 @@ function Entry({ row, live, approval, dispatch }: { row: Row; live: boolean; app
         </Disclosure>
       );
     case "tool":
-      return <ToolRow item={row} approval={approval} dispatch={dispatch} />;
+      return <ToolRow item={row} approval={state.variant.approval} dispatch={dispatch} />;
   }
+}
+
+/**
+ * The files as they were when this message was sent. Opening it previews what restoring would
+ * undo; restoring puts the files back and keeps the conversation, and the agent is told.
+ */
+function Checkpoint({ state, messageId, dispatch }: { state: SessionState; messageId: string; dispatch: (a: Action) => void }) {
+  const changes = changesSince(state, messageId);
+  const ref = useRef<HTMLDetailsElement>(null);
+  const restore = () => {
+    // The checkpoint goes away once there's nothing left to restore, so focus moves to the
+    // notice that says what happened rather than falling back to the page.
+    const list = ref.current?.closest("ol");
+    dispatch({ type: "restore", id: messageId });
+    requestAnimationFrame(() => list?.querySelector<HTMLElement>(":scope > li:last-child [data-tone]")?.focus());
+  };
+  const count = changes.length === 1 ? "1 change" : `${changes.length} changes`;
+  return (
+    <Disclosure ref={ref} className={styles.checkpoint} variant="plain" summary={`Checkpoint: ${count} since`}>
+      <ul className={styles.checkpointList}>
+        {changes.map((item) => (
+          <li key={item.id}>
+            {describeTool(item)}
+            {item.stats && <span className={styles.checkpointStats}> +{item.stats.added} −{item.stats.removed}</span>}
+          </li>
+        ))}
+      </ul>
+      <p className={styles.checkpointText}>Restoring undoes {changes.length === 1 ? "it" : "them"}. The conversation stays, and the agent is told.</p>
+      <Button size="sm" variant="secondary" onClick={restore}>
+        Restore files to here
+      </Button>
+    </Disclosure>
+  );
 }
 
 /**

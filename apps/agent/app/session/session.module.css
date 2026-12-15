@@ -975,3 +975,27 @@
     min-inline-size: var(--ks-target-touch);
   }
 }
+
+/* A checkpoint under a message: what restoring would undo, and the button that does it. */
+.checkpoint {
+  margin-block-start: var(--ks-space-1);
+  margin-inline-start: auto;
+  max-width: 85%;
+  color: var(--ks-color-text-muted);
+  font-size: var(--ks-font-size-sm);
+}
+
+.checkpointList {
+  margin: 0 0 var(--ks-space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.checkpointStats {
+  font-family: var(--ks-font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkpointText {
+  margin: 0 0 var(--ks-space-2);
+}

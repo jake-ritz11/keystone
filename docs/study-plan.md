@@ -69,6 +69,7 @@ recorded.
 | `review_done` | End-of-run review is finished | (none) |
 | `expand` | A tool call's details are opened | Which tool |
 | `follow_up` | A follow-up message after the task | Its length |
+| `restore` | Files restored to a checkpoint before one of the participant's messages | How many changes it undid |
 
 Every event has a time in milliseconds since the session started. Each session also records its
 task, mode, variant, start and end time, and how it ended.

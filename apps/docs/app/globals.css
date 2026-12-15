@@ -1184,3 +1184,96 @@ h3 {
   animation-duration: var(--ks-motion-duration-slow);
   animation-timing-function: var(--ks-motion-easing-standard);
 }
+
+/* The home page. */
+.home-eyebrow {
+  margin: 0 0 var(--ks-space-2);
+  color: var(--ks-color-text-muted);
+  font-size: var(--ks-font-size-sm);
+}
+
+.home-hero h1 {
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+.home-routes {
+  margin-top: var(--ks-space-6);
+}
+
+.home-demo {
+  border-radius: var(--ks-radius-lg);
+}
+
+.home-audit {
+  display: grid;
+  gap: var(--ks-space-4);
+  margin-block: var(--ks-space-4);
+}
+
+.home-audit h3 {
+  margin: 0 0 var(--ks-space-2);
+  font-size: var(--ks-font-size-sm);
+}
+
+/* The code block's own border is only a top rule, for when it sits under an example. */
+.home-code {
+  overflow: hidden;
+  border: 1px solid var(--ks-color-border);
+  border-radius: var(--ks-radius-lg);
+  background: var(--ks-color-surface-raised);
+}
+
+.home-code .code {
+  border-top: 0;
+}
+
+.home-status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: var(--ks-space-4);
+  margin: 0 0 var(--ks-space-4);
+}
+
+.home-status > div {
+  border: 1px solid var(--ks-color-border);
+  border-radius: var(--ks-radius-lg);
+  padding: var(--ks-space-4);
+  background: var(--ks-color-surface);
+}
+
+.home-status dt {
+  color: var(--ks-color-text-muted);
+  font-size: var(--ks-font-size-sm);
+}
+
+.home-status dd {
+  margin: var(--ks-space-1) 0 0;
+  font-size: var(--ks-font-size-lg);
+  font-weight: var(--ks-font-weight-semibold);
+}
+
+.home-table {
+  margin-top: var(--ks-space-4);
+}
+
+.home-table > summary {
+  padding-block: var(--ks-space-2);
+  font-weight: var(--ks-font-weight-semibold);
+  cursor: pointer;
+}
+
+.home-audit > div {
+  min-width: 0;
+}
+
+/* Audit lines are long; wrap them rather than scroll the page sideways. */
+.home-code pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The route cards link to these; clear the sticky header. */
+.doc-section > h2[id] {
+  scroll-margin-top: var(--ks-space-12);
+}

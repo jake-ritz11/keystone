@@ -10,13 +10,17 @@ Start with the [case study](docs/case-study.md). Two pieces of research came out
 Try it: the [docs site](https://keystone-docs-green.vercel.app) and the [agent app](https://keystone-agent-phi.vercel.app), which runs recorded replays
 or, in live mode, Claude itself.
 
+![The agent app after a finished session: the plan, the task, a checkpoint that lists the edit made since and can restore the files, and a preview of the site the agent changed.](docs/images/agent-session.png)
+
+![The docs home in dark mode: the claim, three routes for reviewers, kit users and people building with Claude, and the streaming-text demo.](docs/images/docs-home.png)
+
 | Package | What it is |
 | --- | --- |
 | [`packages/tokens`](packages/tokens) | Design tokens for color (light, dark and high contrast), space, target size, radius, type and motion. Every component reads its values from here |
 | [`packages/ui`](packages/ui) | 24 React components, styled only with tokens, each with keyboard support, a reduced-motion fallback and both themes |
 | [`packages/mcp`](packages/mcp) | MCP server: `get_tokens`, `get_component`, `audit_component`, `generate_component`, plus a CLI audit |
 | [`packages/evals`](packages/evals) | Measures whether the MCP server changes what Claude builds: the same UI tasks with and without its tools, scored from the files ([method](docs/evals.md)) |
-| [`apps/docs`](apps/docs) | Next.js docs site and component playground |
+| [`apps/docs`](apps/docs) | Next.js docs site: every component with when to use it, its props and its NVDA results; the tokens with measured contrast; Markdown and `llms.txt` for agents |
 | [`apps/agent`](apps/agent) | The agent interface (phase 2): work with a coding agent, with switchable interaction variants |
 | [`packages/agent-core`](packages/agent-core) | The agent's logic, without React: sandboxed workspace, tools, diffs, session reducer, replays |
 | [`.claude/skills`](.claude/skills) | Claude skills that teach the rules (`keystone-components`) |
@@ -62,7 +66,10 @@ change, run the "Update screenshots" workflow, download its artifact into `apps/
 image diff and commit it.
 
 The MCP server is registered in [`.mcp.json`](.mcp.json), so Claude Code picks it up when it
-opens this folder. Other clients can run `node packages/mcp/src/server.ts` over stdio.
+opens this folder. Other clients can run `node packages/mcp/src/server.ts` over stdio. Agents
+without it can read the docs site's [`llms.txt`](https://keystone-docs-green.vercel.app/llms.txt):
+every component and write-up has a Markdown version at its URL plus `.md`, and a component's
+is the same reference `get_component` returns.
 
 ## The audit
 

@@ -164,12 +164,51 @@ the system prompt already asks for tokens. The tools cost about 37 times as many
 run. The method, what each measure misses and the full tables are in
 [Does the MCP server help?](evals.md).
 
+## A redesign, after looking at what others do
+
+With the parts working, I looked at how other teams present the same things. The research
+covered thirteen coding-agent products, twelve design-system sites, guidance and research on
+working with AI, and portfolio sites known for their demos. The [proposal](redesign-proposal.md)
+records what I found and what I planned. Three findings drove most of the changes. The strongest
+sites put working interface on the first screen instead of text. Being open about what has not
+been tested is rare, and only GOV.UK's known issues and Carbon's testing table came close to what
+Keystone already had, which was buried. Agent interfaces fail at both extremes: a full log of
+every action is too much to follow, and a hidden one hides stalls and errors.
+
+The docs home now opens with a claim instead of the name, three routes for three kinds of
+reader, and the streaming demo with what a screen reader is given. Each component page starts
+with when to use the component and what to use instead, and ends with every NVDA check: what it
+asks, what should be heard and what was heard. Before, the page said only "1 reads oddly". The
+usage text lives in the component reference, so the MCP server returns the same advice to
+Claude. The tokens page prints the measured contrast of every color pair in all four themes,
+from the same list the unit test checks. For agents without the MCP server, the site serves
+`llms.txt`, a Markdown version of every page, and the tokens as a W3C file.
+
+In the agent app, the start screen shows the site the agent will work on and the three settings
+inline. During a session, the status line says what the agent is doing, and a replay says it is
+a recording for as long as it runs. A finished session sums up the files changed and what
+happened to each edit, with the diff to download. Each message is now a checkpoint: once a run
+is over, a person can see which changes came after it and put the files back. The conversation is
+never rewritten, because the API checks that replayed history is unchanged. Instead the restored
+edits show as undone, and the agent is told which files went back with the next message.
+
+Two claims in the research were wrong when I checked them against the site: that a consent
+dialog blocked the agent app on load, and that the tokens page had no visual scales. I left
+two proposals out on purpose. A choice of approval mode at plan approval would mix the study's
+conditions, and pausing or speeding up a replay needs changes to how replays are delivered.
+
+One flaky test turned out to be a real bug. The agent's Ctrl+K test sometimes started the wrong
+task in CI. Making the test wait did not fix it. The command menu cleared its search when it
+opened, but the field kept the last search for one render after it took focus, so anyone who
+typed straight away had their keys added to it. The search is now cleared when the menu closes,
+and a test records the field's value at the moment the dialog opens. It fails without the fix.
+
 ## What the tests cover
 
 `npm run check` runs before every commit. It runs type checks, unit tests, the design-system
-audit, size budgets for the published packages, the content rules, a production build, and 425
-Playwright tests, each run in Chromium and WebKit: 394 for the documentation and the components,
-and 31 for the agent app. They include a check of every page at 320 and 375 pixels wide for
+audit, size budgets for the published packages, the content rules, a production build, and 776
+Playwright test runs across Chromium and WebKit: 706 for the documentation and the components,
+and 70 for the agent app. They include a check of every page at 320 and 375 pixels wide for
 sideways scrolling, tap-target size and text-field size. CI runs the same suite in Firefox and
 runs 36 NVDA checks. Every documentation page is also checked with axe in light, dark and both
 high-contrast themes. CI compares every example and overlay state in both themes with reference
@@ -181,7 +220,8 @@ guards and confirmed that the test failed, so that a test cannot pass without ch
 
 No one has used the app yet. The [study](study-plan.md) is planned and its consent and logging
 are built and the app is deployed with live mode, but until people take part, every expectation
-in [Interaction variants](variants.md) is still untested.
+in [Interaction variants](variants.md) is still untested. The same goes for the redesign: it
+follows what other products do and what research reports, not what anyone did in this app.
 
 Live mode has been used with the real API only in a smoke test after deploying: one task, through
 the plan and the first proposed diff. Its browser side is tested against recorded stream data,

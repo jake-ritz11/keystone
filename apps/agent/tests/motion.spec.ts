@@ -83,6 +83,8 @@ test("Ctrl+K: the command menu approves the pending edit and starts tasks", asyn
   await page.getByRole("button", { name: "Commands" }).click();
   await expect(search).toBeFocused();
   await page.keyboard.type("pricing");
+  // Enter picks the first match, so wait until the list has filtered down to it.
+  await expect(menu.getByRole("option").first()).toContainText(/pricing/i);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("list", { name: "Conversation" })).toContainText("pricing table");
 });

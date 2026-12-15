@@ -93,6 +93,30 @@ test("links in the preview open the workspace's pages, so the broken link and it
   await expect(pageSelect).toHaveValue("index.html");
 });
 
+test("a finished session sums up what changed and offers the diff; a replay says it's recorded", async ({ page }) => {
+  await open(page);
+  await startTask(page, "Fix the broken link");
+  await expect(page.getByText("Recorded session")).toBeVisible();
+  await expect(status(page)).toHaveText("Waiting for you");
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(status(page)).toHaveText("Done");
+
+  const summary = page.getByRole("region", { name: "1 file changed" });
+  await expect(summary).toContainText("index.html");
+  await expect(summary).toContainText("1 added, 1 removed");
+  await expect(summary).toContainText("Edits: 1 kept.");
+  const download = summary.getByRole("link", { name: "Download the diff" });
+  await expect(download).toHaveAttribute("download", "changes.diff");
+  const diff = decodeURIComponent((await download.getAttribute("href"))!.split(",").slice(1).join(","));
+  expect(diff).toContain('-        <a href="abuot.html">About</a>');
+  expect(diff).toContain('+        <a href="about.html">About</a>');
+
+  // Restart is there throughout a replay, and starts the same task over.
+  await page.getByRole("button", { name: "Restart", exact: true }).click();
+  await expect(status(page)).toHaveText("Waiting for you");
+  await expect(summary).toHaveCount(0);
+});
+
 test("rejecting an edit sends the reason back and changes nothing", async ({ page }) => {
   await open(page);
   await startTask(page, "Fix the broken link");

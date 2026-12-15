@@ -8,7 +8,8 @@ import { CiteContext } from "./RichText";
 import { RatingCard } from "../study/RatingCard";
 import { SessionLog } from "../study/SessionLog";
 import { useStudy } from "../study/StudyProvider";
-import { Composer, PlanPanel, ReviewPanel } from "./Panels";
+import { describeTool } from "./describe";
+import { Composer, PlanPanel, ReviewPanel, SummaryPanel } from "./Panels";
 import { Timeline } from "./Timeline";
 import { useSession } from "./useSession";
 import { WorkspacePane } from "./Workspace";
@@ -119,6 +120,10 @@ export function AgentSession({
   }, [state.items]);
 
   const working = state.status === "streaming" || state.status === "ready" || state.status === "waiting";
+  // What the agent is doing right now, for the eye. The status itself stays "Working…", so a
+  // screen reader isn't read every tool call twice; the timeline already has them.
+  const latest = state.items.at(-1);
+  const doing = (state.status === "streaming" || state.status === "ready") && latest?.type === "tool" ? describeTool(latest) : null;
   const pending = state.items.find((item) => item.type === "tool" && item.status === "awaiting");
   useEffect(() => {
     const items: CommandItem[] = [];
@@ -181,6 +186,7 @@ export function AgentSession({
               <Timeline state={state} dispatch={dispatch} />
             </CiteContext.Provider>
             <ReviewPanel state={state} dispatch={dispatch} />
+            <SummaryPanel state={state} />
             {studySession.current && state.status === "done" && !rated && (
               <RatingCard
                 onSubmit={(rating) => {
@@ -204,11 +210,26 @@ export function AgentSession({
               <p className={styles.status} role="status" data-status={state.status}>
                 {STATUS_TEXT[state.status] ?? ""}
               </p>
+              {doing && <span className={styles.statusDetail}>{doing}</span>}
               {/* An error or a stop says what to do next, here and not only in the command menu. */}
               {(state.status === "error" || state.status === "stopped") && onRestart && (
                 <button type="button" className={styles.restart} onClick={onRestart}>
                   Restart this task
                 </button>
+              )}
+              {/* A replay must never pass for a live run, so it says so for as long as it runs. */}
+              {mode === "replay" && (
+                <span className={styles.recorded}>
+                  Recorded session
+                  {state.status !== "error" && state.status !== "stopped" && onRestart && (
+                    <>
+                      {" · "}
+                      <button type="button" className={styles.restart} onClick={onRestart}>
+                        Restart
+                      </button>
+                    </>
+                  )}
+                </span>
               )}
             </div>
             <Composer state={state} dispatch={dispatch} stop={stop} />

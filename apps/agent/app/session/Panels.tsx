@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { appliedChanges, diffHunks, type Action, type SessionState } from "@keystone-ui/agent-core";
+import { appliedChanges, diffHunks, diffStats, paths, unifiedDiff, type Action, type FileChange, type SessionState } from "@keystone-ui/agent-core";
 import { Badge, Button, DiffView, Textarea } from "@keystone-ui/ui";
 import styles from "./session.module.css";
 
@@ -100,6 +100,64 @@ export function ReviewPanel({ state, dispatch }: { state: SessionState; dispatch
       <div>
         <Button onClick={() => dispatch({ type: "review_done" })}>Keep the rest</Button>
       </div>
+    </section>
+  );
+}
+
+/** Every file that differs from where the session started, in path order. */
+function sessionChanges(state: SessionState): FileChange[] {
+  const all = [...new Set([...paths(state.baseline), ...paths(state.workspace)])].sort();
+  return all
+    .map((path) => ({ path, before: state.baseline[path] ?? null, after: state.workspace[path] ?? null }))
+    .filter((c) => c.before !== c.after);
+}
+
+/** What the session did, once it's done: the files that changed, what happened to each edit, and the diff. */
+export function SummaryPanel({ state }: { state: SessionState }) {
+  if (state.status !== "done") return null;
+  const changes = sessionChanges(state);
+  const writes = state.items.filter((i) => i.type === "tool" && (i.name === "edit_file" || i.name === "create_file" || i.name === "delete_file"));
+  const count = (status: string) => writes.filter((i) => i.type === "tool" && i.status === status).length;
+  const outcomes = [
+    [count("applied"), "kept"],
+    [count("rejected"), "rejected"],
+    [count("reverted"), "undone"],
+  ].filter(([n]) => n) as [number, string][];
+  const diff = changes.map((c) => unifiedDiff(c)).join("\n") + "\n";
+
+  return (
+    <section className={styles.summary} aria-labelledby="summary-heading">
+      <h2 id="summary-heading" className={styles.panelTitle}>
+        {changes.length === 0 ? "No files changed" : changes.length === 1 ? "1 file changed" : `${changes.length} files changed`}
+      </h2>
+      {changes.length > 0 && (
+        <ul className={styles.summaryFiles}>
+          {changes.map((c) => {
+            const { added, removed } = diffStats(c);
+            return (
+              <li key={c.path}>
+                <code>{c.path}</code>
+                <span className={styles.summaryStats}>
+                  <span className={styles.visuallyHidden}>, </span>
+                  {added} added, {removed} removed
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {outcomes.length > 0 && (
+        <p className={styles.panelText}>
+          Edits: {outcomes.map(([n, label]) => `${n} ${label}`).join(", ")}.
+        </p>
+      )}
+      {changes.length > 0 && (
+        <div>
+          <a className={styles.summaryDownload} href={`data:text/x-diff;charset=utf-8,${encodeURIComponent(diff)}`} download="changes.diff">
+            Download the diff
+          </a>
+        </div>
+      )}
     </section>
   );
 }

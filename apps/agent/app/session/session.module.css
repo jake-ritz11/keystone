@@ -898,3 +898,80 @@
     animation: none;
   }
 }
+
+/* What the agent is doing now, beside the status; one line, cut short rather than wrapped. */
+.statusDetail {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ks-color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusDetail::before {
+  content: "· ";
+}
+
+.recorded {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--ks-color-text-muted);
+}
+
+/* Session summary */
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ks-space-3);
+  border: 1px solid var(--ks-color-border);
+  border-radius: var(--ks-radius-lg);
+  padding: var(--ks-space-4);
+  background: var(--ks-color-surface);
+}
+
+.summaryFiles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ks-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ks-font-size-sm);
+}
+
+.summaryFiles > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ks-space-3);
+}
+
+.summaryStats {
+  color: var(--ks-color-text-muted);
+}
+
+.summaryDownload {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--ks-target-min);
+  color: var(--ks-color-accent);
+  font-size: var(--ks-font-size-sm);
+  text-underline-offset: 0.2em;
+}
+
+.summaryDownload:focus-visible {
+  border-radius: var(--ks-radius-sm);
+  outline: 2px solid var(--ks-color-focus);
+  outline-offset: 2px;
+}
+
+/* A short word, so the hit area is widened to a fingertip as well as heightened. */
+.recorded .restart {
+  min-inline-size: var(--ks-target-min);
+}
+
+@media (pointer: coarse) {
+  .recorded .restart {
+    min-inline-size: var(--ks-target-touch);
+  }
+}

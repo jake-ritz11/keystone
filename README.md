@@ -7,6 +7,9 @@ Start with the [case study](docs/case-study.md). Two pieces of research came out
 [what a screen reader should say while a response streams](docs/streaming.md), and
 [whether the MCP server changes what Claude builds](docs/evals.md).
 
+Try it: the [docs site](https://keystone-docs-green.vercel.app) and the [agent app](https://keystone-agent-phi.vercel.app), which runs recorded replays
+or, in live mode, Claude itself.
+
 | Package | What it is |
 | --- | --- |
 | [`packages/tokens`](packages/tokens) | Design tokens for color (light, dark and high contrast), space, target size, radius, type and motion. Every component reads its values from here |
@@ -109,12 +112,12 @@ test fails if the generated file is stale or if a prop has no JSDoc.
 2. **An agent interface built on the kit** is built. It is a web app for working with an AI
    agent (plans, tool calls, diffs, approvals, file references you can follow), with each
    interaction idea as a switchable variant. See [docs/phase-2-plan.md](docs/phase-2-plan.md),
-   and the reasoning behind each variant in [docs/variants.md](docs/variants.md). What remains
-   is to deploy it with live mode switched on.
+   and the reasoning behind each variant in [docs/variants.md](docs/variants.md). It is deployed
+   at [keystone-agent-phi.vercel.app](https://keystone-agent-phi.vercel.app) with live mode switched on.
 3. **A user study** has not started. Testers will switch variants and suggest changes in the
    app, with consent-based logging, and the results will be published as a case study. The
    plan, measures and data dictionary are in [docs/study-plan.md](docs/study-plan.md), and the
-   instrumentation is built. The study needs the deployed app.
+   instrumentation is built. The app is deployed, so what remains is recruiting.
 
 ## License
 

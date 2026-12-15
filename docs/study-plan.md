@@ -12,8 +12,8 @@ only worth publishing if they were gathered honestly.
 ## Status
 
 The instrumentation is built and tested. It covers consent, event logging, post-task ratings,
-suggestions, and download and delete. Two things that the study needs are not done yet. Live
-mode has to be configured with an API key, and the app has to be deployed. Replays do not branch
+suggestions, and download and delete. The app is deployed at https://keystone-agent-phi.vercel.app with live mode configured,
+so what remains is recruiting. Replays do not branch
 on what the participant does, so they are never used for the study.
 
 ## Participants

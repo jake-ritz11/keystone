@@ -1,5 +1,7 @@
 # Case study: an interface for working with a coding agent
 
+You can try both parts: the [agent app](https://keystone-agent-phi.vercel.app) and the [docs site](https://keystone-docs-green.vercel.app).
+
 Keystone started as a design system and became the base for an interface for working with a
 coding agent. This page describes both in the order the problems came up. It covers the
 questions I set out to answer, what I built, what went wrong along the way, and what is still
@@ -174,12 +176,13 @@ guards and confirmed that the test failed, so that a test cannot pass without ch
 ## What is not proven
 
 No one has used the app yet. The [study](study-plan.md) is planned and its consent and logging
-are built, but it needs the app deployed with live mode, so every expectation in
-[Interaction variants](variants.md) is still untested.
+are built and the app is deployed with live mode, but until people take part, every expectation
+in [Interaction variants](variants.md) is still untested.
 
-Live mode has not yet been used with the real API. Its browser side is tested against recorded
-stream data, which shows that the app handles the expected format but not that the format
-matches what the API sends today.
+Live mode has been used with the real API only in a smoke test after deploying: one task, through
+the plan and the first proposed diff. Its browser side is tested against recorded stream data,
+which shows that the app handles the expected format, and the smoke test shows that the format
+matches what the API sent that day. Nothing longer has run yet.
 
 The eval of the MCP server has not run against the API, so the claim that the server helps
 Claude build with the system is still an expectation, not a result.

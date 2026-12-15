@@ -17,7 +17,7 @@ export default function Overview() {
           Start with the <Link href="/writing/case-study">case study</Link>, which follows the project from its question
           to its tests. Two pieces of research came out of it: <Link href="/writing/streaming">what a screen reader should
           say while a response streams</Link>, and <Link href="/writing/evals">whether the MCP server changes what Claude
-          builds</Link>.
+          builds</Link>. You can also <a href="https://keystone-agent-phi.vercel.app">try the agent app</a>, which is built with the kit.
         </p>
       </header>
 

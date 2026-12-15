@@ -2,7 +2,7 @@
 
 Keystone's MCP server exists so that Claude builds with the system rather than around it. Until
 this eval, that was an assertion. This page describes how I test it, what each measure can and
-cannot show, and the results, once there are any.
+cannot show, and the results.
 
 ## The comparison
 
@@ -60,9 +60,43 @@ right time and scores what I meant it to score.
 
 ## Results
 
-None yet. The harness has not run against the API. When it has, the report goes here with the
-number of runs behind each figure, whatever it shows, including a result in which the tools make
-no difference.
+One full run on 15 December 2026: `claude-opus-5-5`, 8 tasks, 2 conditions, 3 runs each, 48
+runs. All 48 finished and none fell back to another model, so all are scored. The raw files are
+in [`packages/evals/results`](../packages/evals/results), and the tables come from
+`npm run report` on that file.
+
+| Measure | Without the MCP tools | With them |
+| --- | --- | --- |
+| Runs with no findings, invented imports or invented props | 4 of 24 | 24 of 24 |
+| Runs importing a component the kit doesn't have | 20 of 24 | 0 of 24 |
+| Runs passing a prop a component doesn't have | 3 of 24 | 0 of 24 |
+| Native elements rebuilt where the kit has one (mean) | 0.3 | 0 |
+| Expected components used (mean) | 67% | 100% |
+| Audit findings per run (mean) | 0 | 0 |
+| MCP tool calls per run (mean) | 0 | 5.0 |
+| Input tokens per run (mean) | 673 | 25,157 |
+| Output tokens per run (mean) | 1,916 | 2,527 |
+
+Without the tools, Claude imported components that sound like a design system's but are not in
+this one: `Modal`, `Card`, `Heading`, `Text`, `TextField`, `Radio`, `Avatar`, `Alert`,
+`ProgressBar` and `IconButton`. The invented props were `Button.isDisabled`, the name another
+library uses, and `MenuItem.icon` where Keystone's prop is `iconStart`. I checked each flagged
+prop against the component's interface by hand. With the tools, every run used every expected
+component and invented nothing.
+
+The audit found nothing in either condition. The system prompt already says to use tokens, and
+Claude did, so on this measure the tools made no difference.
+
+The run cost about $4.60 at list prices: 620,000 input tokens and 107,000 output tokens. The
+tools multiplied input per run by about 37, because the component reference is long, and none
+of it was cached.
+
+**What this shows and what it doesn't.** With the reference, Claude stopped guessing names. That
+is a large, consistent difference on a narrow question. It says nothing about whether the
+interfaces were good, three runs per task is a small sample, and one model at one effort level
+was tested. Before the scores were final I found and fixed one scorer bug: props that a
+component inherits from a shared interface, such as `Input`'s `label`, were counted as invented.
+The fix has its own tests, and every figure above comes from the fixed scorer.
 
 ## Expectations, written before the first run
 
@@ -72,3 +106,7 @@ difference in audit findings, because the system prompt already says to use toke
 follows instructions like that well. I expect the tools to cost more input tokens per run, since
 the component reference is long, and I do not know whether the difference in findings will be
 worth that cost.
+
+How that held up: the difference in coverage was as large as I expected, and invented imports,
+not props, were the largest difference. Audit findings did not differ at all. The cost was larger
+than I guessed, which makes caching the reference the obvious next change.

@@ -156,9 +156,13 @@ which the API fell back to another model are listed and not scored, because they
 measure the model under test.
 
 The harness is tested against a scripted model, so I know it scores what I meant it to score.
-It has not yet run against the API. The method, what each measure misses and my expectations,
-written before the first run, are in [Does the MCP server help?](evals.md). The results will go
-there and here, with the number of runs behind each figure, whatever they show.
+One full run (48 runs, 3 per task and condition) gave a clear answer to a narrow question.
+Without the tools, 20 of 24 runs imported a component Keystone does not have, such as `Modal`,
+`Card` or `Text`, and the answers used 67% of the expected components. With them, no run invented
+anything and every run used every expected component. Audit findings were zero in both, because
+the system prompt already asks for tokens. The tools cost about 37 times as many input tokens per
+run. The method, what each measure misses and the full tables are in
+[Does the MCP server help?](evals.md).
 
 ## What the tests cover
 
@@ -184,8 +188,8 @@ the plan and the first proposed diff. Its browser side is tested against recorde
 which shows that the app handles the expected format, and the smoke test shows that the format
 matches what the API sent that day. Nothing longer has run yet.
 
-The eval of the MCP server has not run against the API, so the claim that the server helps
-Claude build with the system is still an expectation, not a result.
+The eval shows that the MCP server stops Claude inventing components and props. It does not show
+that the interfaces are better, and it ran once, on one model, with 3 runs per task.
 
 Only one screen reader is tested. NVDA with Chrome runs automatically. VoiceOver, JAWS and
 Firefox are manual checks that I have not yet done, and they are listed in the

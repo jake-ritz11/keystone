@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { api } from "@keystone-ui/ui/docs";
+import { api, USAGE } from "@keystone-ui/ui/docs";
 import { CodeBlock } from "./CodeBlock";
 import { REPO } from "./registry";
 import { testingFor, type CheckResult } from "./testing";
@@ -36,8 +37,93 @@ export function DocPage({
         )}
         {source?.startsWith("packages/ui/src/") && <Tested slug={source.split("/").at(-1)!} />}
       </header>
+      {source?.startsWith("packages/ui/src/") && <WhenToUse slug={source.split("/").at(-1)!} />}
       {children}
+      {source?.startsWith("packages/ui/src/") && <ScreenReaderResults slug={source.split("/").at(-1)!} />}
     </article>
+  );
+}
+
+/** When the component is the right choice, and what to use when it isn't. Shared with the MCP server. */
+function WhenToUse({ slug }: { slug: string }) {
+  const usage = USAGE[slug];
+  if (!usage) return null;
+  return (
+    <Section title="When to use">
+      <dl className="usage">
+        <div>
+          <dt>Use it for</dt>
+          <dd>{usage.use}</dd>
+        </div>
+        <div>
+          <dt>Use something else when</dt>
+          <dd>{usage.instead}</dd>
+        </div>
+      </dl>
+    </Section>
+  );
+}
+
+const RESULT: Record<CheckResult["status"], string> = {
+  pass: "As expected",
+  odd: "Reads oddly",
+  broken: "Broken",
+  unchecked: "Not run yet",
+};
+
+/** The checklist's notes are Markdown: code spans, and links to other write-ups. */
+function inlineMarkdown(text: string): ReactNode {
+  return text.split(/(`[^`]+`|\[[^\]]+\]\([^)]+\))/).map((part, i) => {
+    if (part.startsWith("`")) return <code key={i}>{part.slice(1, -1)}</code>;
+    const link = /^\[([^\]]+)\]\(([\w-]+)\.md(#[\w-]+)?\)$/.exec(part);
+    if (link) return <Link key={i} href={`/writing/${link[2]}${link[3] ?? ""}`}>{link[1]}</Link>;
+    return part;
+  });
+}
+
+/**
+ * Every screen-reader check for a component: what it asks, what NVDA should say, and what it was
+ * heard saying. Read from the checklist at build time, so a page shows its oddities, not a count.
+ */
+function ScreenReaderResults({ slug }: { slug: string }) {
+  const { checks, steps } = testingFor(slug);
+  if (checks.length === 0) return null;
+  return (
+    <Section title="Screen-reader results">
+      <p>
+        Each check from the <Link href="/writing/screen-reader-checklist">screen-reader checklist</Link>, run with NVDA and
+        Chrome. Automated checks run in CI; the rest are manual and some have not been done yet.
+      </p>
+      <ScrollTable label="Screen-reader results">
+        <thead>
+          <tr>
+            <th scope="col">Check</th>
+            <th scope="col">Do</th>
+            <th scope="col">Expect</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {checks.map((check) => {
+            const step = steps.get(check.id);
+            return (
+              <tr key={check.id}>
+                <th scope="row">{check.id}</th>
+                <td>{step ? inlineMarkdown(step.action) : null}</td>
+                <td>{step ? inlineMarkdown(step.expect) : null}</td>
+                <td>
+                  <span className="sr-result" data-status={check.status}>
+                    {RESULT[check.status]}
+                    {check.status !== "unchecked" && (check.automated ? ", automated" : ", by hand")}
+                  </span>
+                  {check.note && <span className="sr-note">{inlineMarkdown(check.note)}</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </ScrollTable>
+    </Section>
   );
 }
 

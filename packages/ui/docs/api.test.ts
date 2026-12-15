@@ -3,12 +3,19 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { generate, OUTPUT } from "../../../scripts/generate-props.ts";
-import { api, COMPONENTS } from "./api.ts";
+import { api, COMPONENTS, USAGE } from "./api.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 test("every component in the list has a reference, and nothing else does", () => {
   assert.deepEqual(Object.keys(api).sort(), COMPONENTS.map((c) => c.slug).sort());
+});
+
+test("every component says when to use it and what to use instead, and nothing else does", () => {
+  assert.deepEqual(Object.keys(USAGE).sort(), COMPONENTS.map((c) => c.slug).sort());
+  for (const [slug, { use, instead }] of Object.entries(USAGE)) {
+    assert.ok(use.endsWith(".") && instead.endsWith("."), `${slug}: whole sentences`);
+  }
 });
 
 test("every import a component lists is a runtime export of the package", () => {

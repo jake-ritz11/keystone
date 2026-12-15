@@ -415,3 +415,109 @@ export const spec: Record<string, ComponentSpec> = {
     ],
   },
 };
+
+/** When a component is the right choice, and what to reach for when it isn't. */
+export interface Usage {
+  use: string;
+  instead: string;
+}
+
+/** Usage for every component, by slug. A test fails if one is missing. */
+export const USAGE: Record<string, Usage> = {
+  button: {
+    use: "An action on this page: submit, save, open a dialog, delete.",
+    instead: "Going somewhere is a link, not a button. Several actions behind one control are a Menu.",
+  },
+  input: {
+    use: "One line of text a person types: a name, an email, a search.",
+    instead: "Text that runs to several lines is a Textarea. A choice from a known list is a Select or a RadioGroup.",
+  },
+  textarea: {
+    use: "Text that can run to several lines: a message, a description, a note.",
+    instead: "A single value, such as a name or a code, is an Input.",
+  },
+  select: {
+    use: "One choice from a list too long to show at once, about five options or more.",
+    instead: "With a few options, a RadioGroup or SegmentedControl shows them all. Actions are a Menu, not a Select.",
+  },
+  dialog: {
+    use: "A task or decision that has to be finished or dismissed before going on, such as editing a profile or confirming a delete.",
+    instead: "Content that can stay open while the page is used is a Popover. A message that needs no answer is a Toast.",
+  },
+  menu: {
+    use: "A list of actions behind one button, such as row actions or an overflow menu.",
+    instead: "Choosing a value is a Select. Finding any action in the app by typing is the CommandMenu.",
+  },
+  tabs: {
+    use: "Views of the same subject that people switch between, one at a time.",
+    instead: "Steps that run in order are a form with headings. Sections people may want open together are an Accordion.",
+  },
+  checkbox: {
+    use: "A yes-or-no choice that takes effect when the form is submitted, or one of several independent options.",
+    instead: "A setting that applies at once is a Switch. One answer from several is a RadioGroup.",
+  },
+  switch: {
+    use: "A setting that applies the moment it's flipped, such as notifications on or off.",
+    instead: "A choice saved with a form, or an agreement, is a Checkbox.",
+  },
+  "radio-group": {
+    use: "One answer from a short list, where seeing every option helps the choice.",
+    instead: "A long list is a Select. Two or three options for a view or mode, side by side, are a SegmentedControl.",
+  },
+  slider: {
+    use: "A number where the rough position matters more than the exact value, such as volume or a price range.",
+    instead: "An exact number someone will type is an Input.",
+  },
+  progress: {
+    use: "Work that takes a while: a known fraction done, or that it's still going.",
+    instead: "Text being generated is shown with a Shimmer. A finished task's result is a Toast or text on the page.",
+  },
+  "segmented-control": {
+    use: "One choice from two to five short options, usually a view or a mode that changes the page at once.",
+    instead: "Options with longer labels or descriptions are a RadioGroup. Buttons that each turn something on or off are a ToggleGroup.",
+  },
+  "toggle-group": {
+    use: "Buttons that stay pressed, alone or several at once: formatting, filters, view options.",
+    instead: "Exactly one choice from a few is a SegmentedControl. A setting saved with a form is a Checkbox.",
+  },
+  "command-menu": {
+    use: "Every action in the app in one searchable list, opened by a shortcut, for people who know what they want.",
+    instead: "Actions for one item are a Menu. It never replaces visible controls: anything in it should be reachable without it.",
+  },
+  popover: {
+    use: "Interactive content next to its trigger that the page stays usable behind, such as a filter panel or a date picker.",
+    instead: "A task that has to be finished first is a Dialog. A short label for an icon is a Tooltip.",
+  },
+  tooltip: {
+    use: "A short name or hint for a control whose label isn't visible, such as an icon button.",
+    instead: "Anything a person needs to read to use the control belongs on the page. Interactive content is a Popover.",
+  },
+  accordion: {
+    use: "Several sections under headings that people open one or a few at a time, such as an FAQ.",
+    instead: "One section to show or hide is a Disclosure. Views of the same subject are Tabs.",
+  },
+  disclosure: {
+    use: "One section of extra detail that most people don't need, hidden until asked for.",
+    instead: "A set of sections under headings is an Accordion.",
+  },
+  badge: {
+    use: "A short, static label for a status or category: Beta, Failed, 3 new.",
+    instead: "A badge isn't a control; anything clickable is a Button. A message about something that just happened is a Toast.",
+  },
+  shimmer: {
+    use: "Live text naming work in progress, such as Thinking or Reading files.",
+    instead: "Progress with a known end is a Progress bar. Placeholder shapes for loading layouts aren't what it's for.",
+  },
+  "streaming-text": {
+    use: "Text that arrives while someone may be reading it, such as a model's response.",
+    instead: "Text that arrives all at once needs no live region; render it as it is.",
+  },
+  "diff-view": {
+    use: "A change to a file or text that someone has to review: what was removed and what was added.",
+    instead: "A summary of what changed, without the lines, is plain text or a list.",
+  },
+  toast: {
+    use: "A brief message about something that just happened, such as Saved or Copied, that needs no answer.",
+    instead: "Anything that needs a decision is a Dialog. An error in a form belongs next to its field.",
+  },
+};

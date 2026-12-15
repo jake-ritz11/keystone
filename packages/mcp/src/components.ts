@@ -2,7 +2,7 @@
  * The component reference as text for Claude: what to reach for, and how to use it correctly.
  * Built from the same data the docs pages render, so the two can't disagree.
  */
-import { api, COMPONENTS, type PropsPart } from "@keystone-ui/ui/docs";
+import { api, COMPONENTS, USAGE, type PropsPart } from "@keystone-ui/ui/docs";
 
 export const COMPONENT_NAMES = COMPONENTS.map((c) => c.name);
 
@@ -41,6 +41,7 @@ export function describeComponent(name: string): string | undefined {
   return [
     `## ${entry.name}`,
     entry.summary,
+    USAGE[entry.slug] ? `### When to use\n${USAGE[entry.slug]!.use}\n\n### When not to\n${USAGE[entry.slug]!.instead}` : "",
     `import { ${entry.imports.join(", ")} } from "@keystone-ui/ui";`,
     ...parts.map(propsTable),
     keyboard?.length

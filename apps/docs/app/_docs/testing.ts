@@ -35,6 +35,15 @@ export interface CheckResult {
   id: string;
   automated: boolean;
   status: CheckStatus;
+  /** What NVDA was heard saying, or why it reads oddly; empty for a check not run yet. */
+  note: string;
+}
+
+/** What a check asks a tester to do, and what they should hear. */
+export interface CheckStep {
+  id: string;
+  action: string;
+  expect: string;
 }
 
 const STATUS: Record<string, CheckStatus> = { "✅": "pass", "⚠️": "odd", "❌": "broken", "⬜": "unchecked" };
@@ -56,8 +65,21 @@ export function parseResults(markdown: string): CheckResult[] {
     .split("\n")
     .filter((line) => /^\| [A-Z]+\d/.test(line))
     .flatMap((line) => {
-      const [ids = "", how = "", status = ""] = line.split("|").slice(1).map((c) => c.trim());
-      return expandIds(ids).map((id) => ({ id, automated: how === "auto", status: STATUS[status] ?? "unchecked" }));
+      const [ids = "", how = "", status = "", ...rest] = line.split("|").slice(1, -1).map((c) => c.trim());
+      const note = rest.join("|").trim();
+      return expandIds(ids).map((id) => ({ id, automated: how === "auto", status: STATUS[status] ?? "unchecked", note }));
+    });
+}
+
+/** Every check's step and expected announcement, from the Checks section. */
+export function parseSteps(markdown: string): CheckStep[] {
+  const checks = markdown.slice(markdown.indexOf("## Checks"), markdown.indexOf("## Results"));
+  return checks
+    .split("\n")
+    .filter((line) => /^\| [A-Z]+\d+ \|/.test(line))
+    .map((line) => {
+      const [id = "", action = "", ...rest] = line.split("|").slice(1, -1).map((c) => c.trim());
+      return { id, action, expect: rest.join("|").trim() };
     });
 }
 
@@ -68,9 +90,11 @@ export interface Testing {
   specs: string[];
   /** Its screen-reader checks, from the checklist. */
   checks: CheckResult[];
+  /** What each of those checks asks for, by ID. */
+  steps: Map<string, CheckStep>;
 }
 
-let cache: { specs: Map<string, string>; results: CheckResult[] } | undefined;
+let cache: { specs: Map<string, string>; results: CheckResult[]; steps: CheckStep[] } | undefined;
 
 function load() {
   if (cache) return cache;
@@ -80,15 +104,17 @@ function load() {
       .filter((f) => f.endsWith(".spec.ts"))
       .map((f) => [f, readFileSync(join(dir, f), "utf8")]),
   );
-  const results = parseResults(readFileSync(join(ROOT, "docs", "screen-reader-checklist.md"), "utf8"));
-  cache = { specs, results };
+  const checklist = readFileSync(join(ROOT, "docs", "screen-reader-checklist.md"), "utf8");
+  cache = { specs, results: parseResults(checklist), steps: parseSteps(checklist) };
   return cache;
 }
 
 export function testingFor(slug: string): Testing {
-  const { specs, results } = load();
+  const { specs, results, steps } = load();
+  const checks = results.filter((r) => CHECK_PREFIXES[prefixOf(r.id)] === slug);
   return {
     specs: [...specs].filter(([, text]) => text.includes(`/components/${slug}"`)).map(([file]) => file),
-    checks: results.filter((r) => CHECK_PREFIXES[prefixOf(r.id)] === slug),
+    checks,
+    steps: new Map(steps.filter((s) => checks.some((c) => c.id === s.id)).map((s) => [s.id, s])),
   };
 }

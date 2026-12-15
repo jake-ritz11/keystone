@@ -1,31 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { contrastPairs } from "./contrast.ts";
 import { color, colorHighContrast, contrastRatio, highContrast, palette, resolve, semantic, tokenStylesheet } from "./index.ts";
 import { toDTCG } from "./dtcg.ts";
-
-type Colors = (typeof color)["light"];
-
-/** Pairs a person has to read or find, the surfaces they sit on, and the WCAG minimum. */
-function pairs(c: Colors, more: boolean): [string, string, string, number][] {
-  const text = more ? 7 : 4.5;
-  const surfaces = ["bg", "surface", "surfaceRaised"] as const;
-  return [
-    ...surfaces.flatMap((s) => [
-      [`text on ${s}`, c.text, c[s], text] as [string, string, string, number],
-      [`textMuted on ${s}`, c.textMuted, c[s], text] as [string, string, string, number],
-      // Links and selected items are accent text; raised surfaces hold hover rows.
-      [`accent on ${s}`, c.accent, c[s], s === "surfaceRaised" && !more ? 4.5 : more ? 6 : 4.5] as [string, string, string, number],
-      // A control's outline is what makes it findable (WCAG 1.4.11).
-      [`borderControl on ${s}`, c.borderControl, c[s], more ? 4.5 : 3] as [string, string, string, number],
-    ]),
-    ["accentText on accent", c.accentText, c.accent, text],
-    ["accentText on danger", c.accentText, c.danger, more ? 7 : 4.5],
-    ["danger on surface", c.danger, c.surface, text],
-    ["success on surface (icons)", c.success, c.surface, 3],
-    ["focus on bg", c.focus, c.bg, 3],
-    ["focus on surface", c.focus, c.surface, 3],
-  ];
-}
 
 for (const [label, set, more] of [
   ["", color, false],
@@ -33,8 +10,8 @@ for (const [label, set, more] of [
 ] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`${label}${theme}: every text and control pair meets its WCAG minimum`, () => {
-      const failures = pairs(set[theme], more)
-        .map(([name, a, b, min]) => ({ name, ratio: contrastRatio(a, b), min }))
+      const failures = contrastPairs(set[theme], more)
+        .map(({ name, fg, bg, min }) => ({ name, ratio: contrastRatio(fg, bg), min }))
         .filter(({ ratio, min }) => ratio < min)
         .map(({ name, ratio, min }) => `${name}: ${ratio.toFixed(2)} < ${min}`);
       assert.deepEqual(failures, []);

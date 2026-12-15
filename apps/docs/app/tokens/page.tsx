@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { color, colorHighContrast, font, highContrast, palette, radius, semantic, space, target } from "@keystone-ui/tokens";
+import { contrastPairs } from "@keystone-ui/tokens/contrast";
+import { color, colorHighContrast, contrastRatio, font, highContrast, palette, radius, semantic, space, target } from "@keystone-ui/tokens";
 import { DocPage, Section } from "../_docs/blocks";
 
 export const metadata: Metadata = { title: "Tokens" };
@@ -30,6 +31,31 @@ const USES: Record<keyof typeof color.light, string> = {
 
 /** "{blue.600}" as the palette variable's short name, "blue-600". */
 const step = (value: string) => /^\{(\w+)\.(\w+)\}$/.exec(value)?.slice(1).join("-");
+
+const THEMES = [
+  { label: "Light", colors: color.light, more: false },
+  { label: "Dark", colors: color.dark, more: false },
+  { label: "Light, high contrast", colors: colorHighContrast.light, more: true },
+  { label: "Dark, high contrast", colors: colorHighContrast.dark, more: true },
+] as const;
+
+/** The measured ratio for one pair in one theme, beside the minimum it has to meet. */
+function Ratio({ fg, bg, min }: { fg: string; bg: string; min: number }) {
+  const ratio = contrastRatio(fg, bg);
+  return (
+    <span className="contrast-cell">
+      {/* Raw values on purpose: each column shows its own theme, whatever theme is on. */}
+      {/* A swatch rather than letters, so the sample itself isn't text held to a contrast ratio. */}
+      <span className="contrast-sample" style={{ background: bg, borderColor: fg }} aria-hidden="true">
+        <span style={{ background: fg }} />
+      </span>
+      <span>
+        <strong>{ratio.toFixed(2)}:1</strong>
+        <span className="token-ref">needs {min}:1</span>
+      </span>
+    </span>
+  );
+}
 
 function Swatch({ value, refValue }: { value: string; refValue?: string }) {
   const name = refValue && step(refValue);
@@ -99,6 +125,43 @@ export default function TokensPage() {
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+        <h3 className="token-subhead">Contrast, measured</h3>
+        <p>
+          Every pair a person has to read or find, with the ratio measured from the token values and the minimum it has
+          to meet. The same list drives the unit test, so a pair below its minimum fails the build before it reaches this
+          page.
+        </p>
+        <div className="table-scroll" role="region" aria-label="Measured contrast" tabIndex={0}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Pair</th>
+                {THEMES.map((t) => (
+                  <th key={t.label} scope="col">
+                    {t.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {contrastPairs(color.light, false).map(({ name }, i) => (
+                <tr key={name}>
+                  <th scope="row">
+                    <code>{name}</code>
+                  </th>
+                  {THEMES.map((t) => {
+                    const pair = contrastPairs(t.colors, t.more)[i]!;
+                    return (
+                      <td key={t.label}>
+                        <Ratio fg={pair.fg} bg={pair.bg} min={pair.min} />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

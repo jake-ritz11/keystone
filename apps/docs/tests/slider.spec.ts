@@ -46,6 +46,8 @@ test("uncontrolled, the fill and shown value still follow the thumb", async ({ p
 
 test("a click on the track jumps there, and the thumb sits on the fill's edge", async ({ page }) => {
   const lines = slider(page, "Lines of context in diffs");
+  // The clicks are by position, so the slider has to be on screen first.
+  await lines.scrollIntoViewIfNeeded();
   const box = (await lines.boundingBox())!;
   // The thumb's center travels from half a thumb in from each end, so its far end is max.
   await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);

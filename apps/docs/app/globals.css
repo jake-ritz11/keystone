@@ -1277,3 +1277,77 @@ h3 {
 .doc-section > h2[id] {
   scroll-margin-top: var(--ks-space-12);
 }
+
+/* The tokens page's measured contrast: a sample of the pair beside its ratio. */
+.contrast-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ks-space-2);
+  white-space: nowrap;
+}
+
+.contrast-cell .token-ref {
+  display: block;
+}
+
+.contrast-sample {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--ks-space-8);
+  block-size: var(--ks-space-8);
+  border: 1px solid;
+  border-radius: var(--ks-radius-sm);
+}
+
+.contrast-sample > span {
+  inline-size: var(--ks-space-3);
+  block-size: var(--ks-space-3);
+  border-radius: var(--ks-radius-full);
+}
+
+/* A component page's screen-reader results: the verdict, then what was heard. */
+.sr-result {
+  display: block;
+  font-weight: var(--ks-font-weight-semibold);
+  white-space: nowrap;
+}
+
+.sr-result[data-status="broken"] {
+  color: var(--ks-color-danger);
+}
+
+.sr-result[data-status="unchecked"] {
+  color: var(--ks-color-text-muted);
+}
+
+.sr-note {
+  display: block;
+  margin-top: var(--ks-space-1);
+  color: var(--ks-color-text-muted);
+  font-size: var(--ks-font-size-sm);
+}
+
+/* When to use a component: two short answers side by side, stacked when narrow. */
+.usage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--ks-space-4);
+  margin: 0;
+}
+
+.usage > div {
+  border: 1px solid var(--ks-color-border);
+  border-radius: var(--ks-radius-lg);
+  padding: var(--ks-space-4);
+  background: var(--ks-color-surface);
+}
+
+.usage dt {
+  margin-bottom: var(--ks-space-1);
+  font-weight: var(--ks-font-weight-semibold);
+}
+
+.usage dd {
+  margin: 0;
+  color: var(--ks-color-text-muted);
+}

@@ -5,7 +5,8 @@
   "description": "Design tokens: the single source of truth for color, space, type, radius and motion.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./contrast": "./src/contrast.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

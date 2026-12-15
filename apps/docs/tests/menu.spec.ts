@@ -72,7 +72,7 @@ test("choosing an item runs it, closes, and returns focus", async ({ page }) => 
   await page.keyboard.press("Enter");
   await expect(menu(page)).toBeHidden();
   await expect(trigger(page)).toBeFocused();
-  await expect(page.getByText("Last action: Duplicate")).toBeVisible();
+  await expect(page.getByText("Last action: Duplicate", { exact: true })).toBeVisible();
 });
 
 test("a disabled item does nothing", async ({ page }) => {

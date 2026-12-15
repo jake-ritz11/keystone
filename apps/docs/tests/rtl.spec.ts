@@ -30,6 +30,7 @@ test("Slider: the fill grows from the right, where the minimum is", async ({ pag
   await page.locator(".example-preview").first().evaluate((el) => el.setAttribute("dir", "rtl"));
   await expect(lines).toHaveCSS("--toward", "left");
   // Both engines put the minimum on the right: a click at the right edge is 0.
+  await lines.scrollIntoViewIfNeeded();
   const box = (await lines.boundingBox())!;
   await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
   await expect(lines).toHaveValue("0");

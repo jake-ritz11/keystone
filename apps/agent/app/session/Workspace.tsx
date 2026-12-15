@@ -17,14 +17,40 @@ function withScheme(html: string, scheme: "light" | "dark"): string {
   );
 }
 
-/** Inlines a page's linked stylesheets, so it renders from the in-memory workspace. */
+/**
+ * The workspace path a link on `from` points to, or undefined for one that leaves the workspace.
+ * Resolved the way a browser would, against a made-up origin that stands for the workspace.
+ */
+export function linkTarget(href: string, from: string): string | undefined {
+  const root = "https://workspace.invalid/";
+  const url = new URL(href, root + from);
+  if (url.origin !== new URL(root).origin) return undefined;
+  const path = decodeURIComponent(url.pathname.slice(1));
+  return path === "" || path.endsWith("/") ? `${path}index.html` : path;
+}
+
+/**
+ * Where a rewritten page link sends the frame. Loading it tells the app which page was asked for,
+ * through the frame's load event, which fires in the app rather than in the frame.
+ */
+const FOLLOW = "about:blank#workspace=";
+
+/**
+ * Renders a page from the in-memory workspace: its linked stylesheets inlined, and its links to
+ * other workspace pages pointed at FOLLOW, since a relative link in a srcdoc frame would load the
+ * app's own URL. Same-page anchors and links that leave the workspace are left alone.
+ */
 function pageDocument(workspace: Workspace, page: string, scheme: "light" | "dark"): string {
   const html = workspace[page] ?? "<p>This page doesn't exist.</p>";
   const inlined = html.replace(/<link\s+rel="stylesheet"\s+href="([^"]+)"\s*\/?>/g, (tag, href: string) => {
     const css = workspace[href.replace(/^\.?\//, "")];
     return css === undefined ? tag : `<style>\n${css}\n</style>`;
   });
-  return withScheme(inlined, scheme);
+  const linked = inlined.replace(/(<a\b[^>]*?\bhref=)(["'])(.*?)\2/gi, (tag, start: string, quote: string, href: string) => {
+    const target = href.startsWith("#") ? undefined : linkTarget(href, page);
+    return target === undefined ? tag : `${start}${quote}${FOLLOW}${encodeURIComponent(target)}${quote}`;
+  });
+  return withScheme(linked, scheme);
 }
 
 interface Frame {
@@ -38,8 +64,19 @@ interface Frame {
  * and fades in once it has rendered, so an edit (or Now / Before) dissolves into place instead
  * of blinking through an empty frame. Only the newest frame is named and reachable.
  */
-function PreviewFrame({ doc, title, scheme }: { doc: string; title: string; scheme: "light" | "dark" }) {
+function PreviewFrame({ doc, title, scheme, onFollow }: { doc: string; title: string; scheme: "light" | "dark"; onFollow: (page: string) => void }) {
   const nextId = useRef(1);
+
+  // A followed page link loads FOLLOW in the frame; read which page it asked for.
+  const followed = (frame: HTMLIFrameElement) => {
+    let href = "";
+    try {
+      href = frame.contentWindow?.location.href ?? "";
+    } catch {
+      return; // A link that left the workspace: a page on another origin can't be read.
+    }
+    if (href.startsWith(FOLLOW)) onFollow(decodeURIComponent(href.slice(FOLLOW.length)));
+  };
   const [frames, setFrames] = useState<Frame[]>([{ id: 0, doc, ready: true }]);
 
   useEffect(() => {
@@ -68,20 +105,24 @@ function PreviewFrame({ doc, title, scheme }: { doc: string; title: string; sche
   return frames.map((frame) => {
     const current = frame.id === newest.id;
     return (
-      // No scripts, no same-origin: the agent's HTML can render but can't do anything. The
-      // frame's color-scheme becomes the page's, so a site's dark mode can be previewed
-      // without changing the app's theme.
+      // No scripts and no forms, so the agent's HTML can render but can't do anything.
+      // Same-origin lets the app read which page a followed link asked for; without scripts the
+      // page itself gains nothing from it. The frame's color-scheme becomes the page's, so a site's dark
+      // mode can be previewed without changing the app's theme.
       <iframe
         key={frame.id}
         className={styles.frame}
         title={current ? title : undefined}
         aria-hidden={current ? undefined : true}
         tabIndex={current ? undefined : -1}
-        sandbox=""
+        sandbox="allow-same-origin"
         srcDoc={frame.doc}
         style={{ colorScheme: scheme }}
         data-ready={frame.ready || undefined}
-        onLoad={() => markReady(frame.id)}
+        onLoad={(event) => {
+          followed(event.currentTarget);
+          markReady(frame.id);
+        }}
         onTransitionEnd={current ? dropOlder : undefined}
       />
     );
@@ -97,12 +138,14 @@ function Preview({ workspace, baseline }: { workspace: Workspace; baseline: Work
   const [scheme, setScheme] = useState<"light" | "dark">("light");
   const source = side === "after" ? workspace : baseline;
   const doc = useMemo(() => pageDocument(source, page, scheme), [source, page, scheme]);
+  // A followed link can lead to a page that doesn't exist; it stays listed while it's shown.
+  const listed = pages.includes(page) ? pages : [...pages, page];
 
   return (
     <div className={styles.preview}>
       <div className={styles.previewBar}>
         <Select label="Page" hideLabel size="sm" value={page} onChange={(e) => setPage(e.target.value)} reserveMessageSpace={false}>
-          {pages.map((p) => (
+          {listed.map((p) => (
             <option key={p} value={p}>
               {p}
             </option>
@@ -140,7 +183,7 @@ function Preview({ workspace, baseline }: { workspace: Workspace; baseline: Work
         />
       </div>
       <div className={styles.frameWrap} data-width={width}>
-        <PreviewFrame doc={doc} title={`Preview of ${page}`} scheme={scheme} />
+        <PreviewFrame doc={doc} title={`Preview of ${page}`} scheme={scheme} onFollow={setPage} />
       </div>
     </div>
   );

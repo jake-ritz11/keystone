@@ -55,6 +55,32 @@ test("approve each edit: the run waits, approval applies it, the run finishes", 
   await expect(page.getByRole("tabpanel")).toContainText('<a href="about.html">About</a>');
 });
 
+test("links in the preview open the workspace's pages, so the broken link and its fix both show", async ({ page }) => {
+  await open(page);
+  await startTask(page, "Fix the broken link");
+  await expect(status(page)).toHaveText("Waiting for you");
+  const pageSelect = page.getByRole("combobox", { name: "Page" });
+  const link = (name: string) => page.frameLocator('iframe[title^="Preview of"]:not([aria-hidden])').getByRole("link", { name, exact: true });
+
+  // Before the fix, About points at a page the workspace doesn't have.
+  await link("About").click();
+  await expect(page.locator('iframe[title="Preview of abuot.html"]')).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Preview of abuot.html"]').locator("body")).toContainText("This page doesn't exist.");
+  await expect(pageSelect).toHaveValue("abuot.html");
+
+  await pageSelect.selectOption("index.html");
+  await page.getByRole("region", { name: "index.html", exact: true }).getByRole("button", { name: "Approve" }).click();
+  await expect(status(page)).toHaveText("Done");
+
+  // After it, About opens the about page, still inside the preview.
+  await link("About").click();
+  await expect(pageSelect).toHaveValue("about.html");
+  await expect(page.frameLocator('iframe[title="Preview of about.html"]').locator("h1")).toBeVisible();
+  // And Home comes back.
+  await page.frameLocator('iframe[title="Preview of about.html"]').getByRole("link", { name: "Home", exact: true }).click();
+  await expect(pageSelect).toHaveValue("index.html");
+});
+
 test("rejecting an edit sends the reason back and changes nothing", async ({ page }) => {
   await open(page);
   await startTask(page, "Fix the broken link");

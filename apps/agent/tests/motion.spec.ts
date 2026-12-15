@@ -52,13 +52,14 @@ test("the preview swaps pages behind the scenes: one named frame, the old one cl
   const frames = page.locator("iframe");
 
   await page.getByRole("radio", { name: "Before" }).click();
-  // Mid-swap there can be two frames, but only the new one is named and reachable.
+  // Mid-swap there can be two frames, but only the new one is named and reachable. The preview
+  // points page links at the workspace, so the fixed link reads "workspace=about.html".
   await expect(named).toHaveCount(1);
-  await expect(page.frameLocator('iframe[title="Preview of index.html"]').locator('a[href="about.html"]')).toHaveCount(0);
+  await expect(page.frameLocator('iframe[title="Preview of index.html"]').locator('a[href$="workspace=about.html"]')).toHaveCount(0);
   await expect(frames).toHaveCount(1);
 
   await page.getByRole("radio", { name: "Now" }).click();
-  await expect(page.frameLocator('iframe[title="Preview of index.html"]').locator('a[href="about.html"]')).toHaveCount(1);
+  await expect(page.frameLocator('iframe[title="Preview of index.html"]').locator('a[href$="workspace=about.html"]')).toHaveCount(1);
   await expect(frames).toHaveCount(1);
 });
 

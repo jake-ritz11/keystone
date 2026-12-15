@@ -17,7 +17,7 @@ export default async function WritingPage({ params }: { params: Promise<{ slug: 
   const writing = WRITING.find((w) => w.slug === slug);
   if (!writing) notFound();
   return (
-    <DocPage title={writing.title} lede={writing.summary} source={`docs/${writing.file}`}>
+    <DocPage title={writing.title} lede={writing.summary} source={`docs/${writing.file}`} markdown={`/writing/${slug}.md`}>
       {/* Our own Markdown, rendered at build time. */}
       <div className="prose" dangerouslySetInnerHTML={{ __html: renderWriting(writing) }} />
     </DocPage>

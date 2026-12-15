@@ -29,6 +29,9 @@ export const componentGroups: { category: ComponentCategory; links: DocLink[] }[
 
 export const REPO = "https://github.com/jake-ritz11/keystone";
 
+/** Where the docs are deployed, for links that have to be absolute, such as llms.txt. */
+export const SITE = "https://keystone-docs-green.vercel.app";
+
 export interface Writing {
   slug: string;
   file: string;

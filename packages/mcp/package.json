@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./tools": "./src/tools.ts",
+    "./components": "./src/components.ts",
     "./audit": "./src/audit.ts"
   },
   "bin": {

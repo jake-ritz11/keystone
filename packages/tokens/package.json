@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./contrast": "./src/contrast.ts"
+    "./contrast": "./src/contrast.ts",
+    "./dtcg": "./src/dtcg.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -5,7 +5,9 @@ import type { ReactNode } from "react";
 import { api, USAGE } from "@keystone-ui/ui/docs";
 import { CodeBlock } from "./CodeBlock";
 import { REPO } from "./registry";
-import { testingFor, type CheckResult } from "./testing";
+import { checkSummary, testingFor, type CheckResult } from "./testing";
+
+export { checkSummary };
 
 const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -14,6 +16,7 @@ export function DocPage({
   lede,
   builtOn,
   source,
+  markdown,
   children,
 }: {
   title: string;
@@ -22,17 +25,22 @@ export function DocPage({
   builtOn?: ReactNode;
   /** Repo path of the component folder. */
   source?: string;
+  /** This page as Markdown, for agents. */
+  markdown?: string;
   children: ReactNode;
 }) {
+  const component = source?.startsWith("packages/ui/src/") ? source.split("/").at(-1) : undefined;
+  markdown ??= component && `/components/${component}.md`;
   return (
     <article className="doc">
       <header className="doc-header">
         <h1>{title}</h1>
         <p className="lede">{lede}</p>
-        {(builtOn || source) && (
+        {(builtOn || source || markdown) && (
           <p className="doc-meta">
             {builtOn && <span>Built on {builtOn}</span>}
             {source && <a href={`${REPO}/tree/main/${source}`}>Source</a>}
+            {markdown && <a href={markdown}>View as Markdown</a>}
           </p>
         )}
         {source?.startsWith("packages/ui/src/") && <Tested slug={source.split("/").at(-1)!} />}
@@ -127,16 +135,6 @@ function ScreenReaderResults({ slug }: { slug: string }) {
   );
 }
 
-/** "2 of 3 pass, 1 reads oddly": a component's screen-reader checks, in words. */
-export function checkSummary(checks: CheckResult[]): string {
-  if (checks.length === 0) return "No screen-reader checks yet";
-  const count = (status: CheckResult["status"]) => checks.filter((c) => c.status === status).length;
-  const parts = [`${count("pass")} of ${checks.length} NVDA checks pass`];
-  if (count("odd")) parts.push(`${count("odd")} ${count("odd") === 1 ? "reads" : "read"} oddly`);
-  if (count("broken")) parts.push(`${count("broken")} broken`);
-  if (count("unchecked")) parts.push(`${count("unchecked")} not run yet`);
-  return parts.join(", ");
-}
 
 /** How this component is tested, from the specs and the checklist themselves. */
 function Tested({ slug }: { slug: string }) {

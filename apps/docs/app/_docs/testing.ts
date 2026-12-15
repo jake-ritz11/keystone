@@ -118,3 +118,14 @@ export function testingFor(slug: string): Testing {
     steps: new Map(steps.filter((s) => checks.some((c) => c.id === s.id)).map((s) => [s.id, s])),
   };
 }
+
+/** "2 of 3 pass, 1 reads oddly": a component's screen-reader checks, in words. */
+export function checkSummary(checks: CheckResult[]): string {
+  if (checks.length === 0) return "No screen-reader checks yet";
+  const count = (status: CheckResult["status"]) => checks.filter((c) => c.status === status).length;
+  const parts = [`${count("pass")} of ${checks.length} NVDA checks pass`];
+  if (count("odd")) parts.push(`${count("odd")} ${count("odd") === 1 ? "reads" : "read"} oddly`);
+  if (count("broken")) parts.push(`${count("broken")} broken`);
+  if (count("unchecked")) parts.push(`${count("unchecked")} not run yet`);
+  return parts.join(", ");
+}

@@ -75,6 +75,11 @@ export default function Overview() {
           the rules. It is registered in the repository&apos;s <code>.mcp.json</code>, so Claude Code picks it up when it
           opens the folder.
         </p>
+        <p>
+          Without the server, an agent can read the same reference as Markdown: <a href="/llms.txt">llms.txt</a> lists
+          every component and write-up, each page has a <code>.md</code> version, and{" "}
+          <a href="/llms-full.txt">llms-full.txt</a> is all of it in one file.
+        </p>
         <div className="home-audit">
           <div>
             <h3>A component Claude might write</h3>

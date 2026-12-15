@@ -118,15 +118,17 @@ export const CommandMenu = forwardRef<HTMLDialogElement, CommandMenuProps>(funct
     if (!dialog) return;
     if (open && !dialog.open) {
       returnFocus.current = openerElement();
-      setQuery("");
-      setActive(null);
-      setNavigated(false);
       placed.current = false;
       pointer.current = null;
       dialog.showModal();
       inputRef.current?.focus();
-    } else if (!open && dialog.open) {
-      dialog.close();
+    } else if (!open) {
+      if (dialog.open) dialog.close();
+      // Cleared on close, not on open: cleared on open, the last search was still in the field
+      // for a render, and keys typed at once were added to it.
+      setQuery("");
+      setActive(null);
+      setNavigated(false);
     }
   }, [open]);
 

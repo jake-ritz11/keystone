@@ -97,6 +97,23 @@ test("Escape closes and returns focus; the app's shortcut toggles it", async ({ 
   expect(await current(page)).toContain("New task");
 });
 
+test("reopened, the search is already empty when it takes focus, so fast typing isn't added to the last search", async ({ page }) => {
+  await openMenu(page);
+  await page.keyboard.type("zzz");
+  await page.keyboard.press("Escape");
+  await expect(menu(page)).toBeHidden();
+  // Record what the field holds the moment the dialog opens, before React renders again.
+  // Closed, it's out of the accessibility tree, so find it by its markup.
+  await page.locator("dialog[aria-label=Commands]").evaluate((dialog) => {
+    new MutationObserver(() => {
+      if (dialog.hasAttribute("open")) (window as unknown as { seen: string }).seen = dialog.querySelector("input")!.value;
+    }).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  });
+  await page.getByRole("button", { name: "Open commands" }).click();
+  await expect(menu(page)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: string }).seen)).toBe("");
+});
+
 test("the pointer moves the highlight only when it actually moves", async ({ page }) => {
   await openMenu(page);
   const preview = menu(page).getByRole("option", { name: /Show preview/ });

@@ -20,7 +20,7 @@
     "@keystone-ui/agent-core": "0.0.0",
     "@keystone-ui/tokens": "0.1.0",
     "@keystone-ui/ui": "0.1.0",
-    "next": "^16.4.2",
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

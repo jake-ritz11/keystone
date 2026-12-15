@@ -24,6 +24,9 @@ export default defineConfig({
   webServer: {
     command: `npx next start -p ${PORT}`,
     port: PORT,
+    // Set but empty, so a key in .env.local never reaches the tests: Next doesn't override a
+    // variable that's already set. The tests cover replays and the no-key path, and spend nothing.
+    env: { ANTHROPIC_API_KEY: "" },
     reuseExistingServer: !process.env.CI,
   },
 });

@@ -149,8 +149,8 @@ function TaskPicker({ mode, onPick }: { mode: "replay" | "live"; onPick: (task: 
       <h1 className={styles.pickerTitle}>What should the agent work on?</h1>
       <p className={styles.panelText}>
         {mode === "live"
-          ? "It works on a small marketing site for a notes app, in a sandbox. Live sessions call Claude, so every run is different."
-          : "It works on a small marketing site for a notes app, in a sandbox. Replays are recorded sessions: they run without an API key, and assume their edits get approved."}
+          ? "A coding-agent interface built from Keystone. The agent works on a small marketing site for a notes app, in a sandbox. Live sessions call Claude, so every run is different."
+          : "A coding-agent interface built from Keystone. The agent works on a small marketing site for a notes app, in a sandbox. Replays are recorded sessions that need no API key: the agent's side is fixed, and you still approve or reject its edits."}
       </p>
       <ul className={styles.tasks}>
         {SAMPLE_TASKS.map((task, i) => {

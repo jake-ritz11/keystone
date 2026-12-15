@@ -179,7 +179,7 @@ export default function TokensPage() {
               <code>--ks-font-size-{name}</code>
               <span className="token-value">{value}</span>
               <span style={{ fontSize: `var(--ks-font-size-${name})`, lineHeight: "var(--ks-font-line-height-tight)" }}>
-                Make the system the default
+                Sphinx of black quartz, judge my vow
               </span>
             </li>
           ))}
@@ -190,7 +190,7 @@ export default function TokensPage() {
             <li key={name} className="type-row">
               <code>--ks-font-weight-{name}</code>
               <span className="token-value">{value}</span>
-              <span style={{ fontWeight: `var(--ks-font-weight-${name})` }}>Make the system the default</span>
+              <span style={{ fontWeight: `var(--ks-font-weight-${name})` }}>Sphinx of black quartz, judge my vow</span>
             </li>
           ))}
           {Object.entries(font.lineHeight).map(([name, value]) => (
@@ -204,7 +204,7 @@ export default function TokensPage() {
             <li key={name} className="type-row">
               <code>--ks-font-family-{name}</code>
               <span className="token-value">{name}</span>
-              <span style={{ fontFamily: `var(--ks-font-family-${name})` }}>Make the system the default</span>
+              <span style={{ fontFamily: `var(--ks-font-family-${name})` }}>Sphinx of black quartz, judge my vow</span>
             </li>
           ))}
         </ul>

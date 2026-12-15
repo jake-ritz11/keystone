@@ -38,10 +38,16 @@ const EXPORTS = new Set(
   ),
 );
 
-/** Documented props for each component, keyed by component name ("DialogProps" documents Dialog). */
+/**
+ * Documented props for each component, keyed by component name ("DialogProps" documents Dialog).
+ * An interface that isn't a component's own, such as FieldOwnProps, is one the entry's components
+ * extend, so its props count for each of them.
+ */
 const DOCUMENTED = new Map<string, Set<string>>();
 for (const entry of Object.values(api)) {
-  for (const part of entry.parts) DOCUMENTED.set(part.interface.replace(/Props$/, ""), new Set(part.props.map((p) => p.name)));
+  const own = entry.parts.filter((part) => EXPORTS.has(part.interface.replace(/Props$/, "")));
+  const shared = entry.parts.filter((part) => !own.includes(part)).flatMap((part) => part.props.map((p) => p.name));
+  for (const part of own) DOCUMENTED.set(part.interface.replace(/Props$/, ""), new Set([...part.props.map((p) => p.name), ...shared]));
 }
 
 /**

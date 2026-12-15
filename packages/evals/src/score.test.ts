@@ -71,6 +71,17 @@ test("words inside attribute values aren't read as props", () => {
   assert.deepEqual(result.unknownProps, []);
 });
 
+test("props a component inherits from a shared interface are documented props", () => {
+  // Input, Select and Textarea take label, hint and error from FieldOwnProps.
+  const result = score([{ path: "F.tsx", contents: `import { Input } from "@keystone-ui/ui";\nconst f = <Input label="Email" hint="We'll never share it" error="Required" iconStart={null} />;` }], task);
+  assert.deepEqual(result.unknownProps, []);
+});
+
+test("a subcomponent's props don't count as its parent's", () => {
+  const result = score([{ path: "T.tsx", contents: `import { Input } from "@keystone-ui/ui";\nconst f = <Input autoResize />;` }], task);
+  assert.deepEqual(result.unknownProps, ["Input.autoResize"]);
+});
+
 test("one alternative is enough to cover an expectation", () => {
   const settings = TASKS.find((t) => t.id === "notification-settings")!;
   const result = score([{ path: "S.tsx", contents: `import { Checkbox, Select, Button } from "@keystone-ui/ui";` }], settings);

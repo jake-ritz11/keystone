@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DEFAULT_VARIANT, liveTransport, REPLAYS, replayTransport, SAMPLE_TASKS, type SampleTask, type Variant } from "@keystone-ui/agent-core";
+import { DEFAULT_VARIANT, liveTransport, REPLAYS, replayTransport, SAMPLE_SITE, SAMPLE_TASKS, type SampleTask, type Variant } from "@keystone-ui/agent-core";
 import { Badge, Button, CommandMenu, SegmentedControl, Tooltip, type CommandItem } from "@keystone-ui/ui";
 import { ThemeToggle } from "./ThemeToggle";
 import { AgentSession } from "./session/AgentSession";
-import { VariantsDialog } from "./session/VariantsDialog";
+import { VariantChoices, VariantsDialog } from "./session/VariantsDialog";
+import { Preview } from "./session/Workspace";
 import { StudyButton } from "./study/StudyDialogs";
 import { StudyProvider } from "./study/StudyProvider";
 import styles from "./session/session.module.css";
@@ -118,7 +119,7 @@ function Shell({ fast }: { fast: boolean }) {
         {task && transport ? (
           <AgentSession key={`${task.id}-${run}`} task={task} variant={variant} transport={transport} mode={mode} onCommands={onCommands} onRestart={() => setRun((r) => r + 1)} />
         ) : (
-          <TaskPicker mode={mode} onPick={start} />
+          <TaskPicker mode={mode} onPick={start} variant={variant} onVariant={setVariant} />
         )}
       </main>
     </div>
@@ -143,29 +144,72 @@ function ModeSwitch({ mode, live, onChange }: { mode: "replay" | "live"; live: b
   );
 }
 
-function TaskPicker({ mode, onPick }: { mode: "replay" | "live"; onPick: (task: SampleTask) => void }) {
+const DOCS = "https://keystone-docs-green.vercel.app";
+
+/** What every session shows, in order, so the reader knows what they're about to watch. */
+const RUN = ["The plan", "Tool calls", "Each edit as a diff", "Your approval", "The site, before and after"];
+
+function TaskPicker({
+  mode,
+  onPick,
+  variant,
+  onVariant,
+}: {
+  mode: "replay" | "live";
+  onPick: (task: SampleTask) => void;
+  variant: Variant;
+  onVariant: (v: Variant) => void;
+}) {
   return (
     <div className={styles.picker}>
-      <h1 className={styles.pickerTitle}>What should the agent work on?</h1>
-      <p className={styles.panelText}>
-        {mode === "live"
-          ? "A coding-agent interface built from Keystone. The agent works on a small marketing site for a notes app, in a sandbox. Live sessions call Claude, so every run is different."
-          : "A coding-agent interface built from Keystone. The agent works on a small marketing site for a notes app, in a sandbox. Replays are recorded sessions that need no API key: the agent's side is fixed, and you still approve or reject its edits."}
-      </p>
-      <ul className={styles.tasks}>
-        {SAMPLE_TASKS.map((task, i) => {
-          const available = mode === "live" || Boolean(REPLAYS[task.id]);
-          return (
-            <li key={task.id} style={{ "--i": i } as React.CSSProperties}>
-              <button type="button" className={styles.task} disabled={!available} onClick={() => onPick(task)}>
-                <span className={styles.taskTitle}>{task.title}</span>
-                <span className={styles.taskPrompt}>{task.prompt}</span>
-                {!available && <Badge>Live mode only</Badge>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className={styles.pickerMain}>
+        <h1 className={styles.pickerTitle}>What should the agent work on?</h1>
+        <p className={styles.panelText}>
+          {mode === "live"
+            ? "A coding-agent interface built from Keystone. The agent works on a small marketing site for a notes app, in a sandbox. Live sessions call Claude, so every run is different."
+            : "A coding-agent interface built from Keystone. The agent works on a small marketing site for a notes app, in a sandbox. Replays are recorded sessions that need no API key: the agent's side is fixed, and you still approve or reject its edits."}
+        </p>
+        <ul className={styles.tasks}>
+          {SAMPLE_TASKS.map((task, i) => {
+            const available = mode === "live" || Boolean(REPLAYS[task.id]);
+            return (
+              <li key={task.id} style={{ "--i": i } as React.CSSProperties}>
+                <button type="button" className={styles.task} disabled={!available} onClick={() => onPick(task)}>
+                  <span className={styles.taskTitle}>{task.title}</span>
+                  <span className={styles.taskPrompt}>{task.prompt}</span>
+                  {!available && <Badge>Live mode only</Badge>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <section className={styles.pickerSection} aria-labelledby="run-heading">
+          <h2 id="run-heading" className={styles.pickerHeading}>
+            What a session shows
+          </h2>
+          <ol className={styles.runStrip}>
+            {RUN.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </section>
+        <section className={styles.pickerSection} aria-labelledby="how-heading">
+          <h2 id="how-heading" className={styles.pickerHeading}>
+            How the agent works with you
+          </h2>
+          <p className={styles.panelText}>
+            Three open questions about working with an agent, each with more than one answer. Pick one of each before you start;
+            the study compares them. <a href={`${DOCS}/writing/variants`}>Why these three</a>.
+          </p>
+          <VariantChoices variant={variant} onChange={onVariant} />
+        </section>
+      </div>
+      <section className={styles.pickerSite} aria-labelledby="site-heading">
+        <h2 id="site-heading" className={styles.pickerHeading}>
+          The site it works on
+        </h2>
+        <Preview workspace={SAMPLE_SITE} />
+      </section>
     </div>
   );
 }

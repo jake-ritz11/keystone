@@ -35,9 +35,70 @@
 /* Task picker */
 
 .picker {
-  max-width: 760px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ks-space-10);
+  max-width: 1200px;
   margin: 0 auto;
   padding: var(--ks-space-12) var(--ks-space-5);
+}
+
+/* The tasks and choices beside the site they act on, once there's room for both. */
+@media (min-width: 1024px) {
+  .picker {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.pickerSection {
+  margin-top: var(--ks-space-8);
+}
+
+.pickerHeading {
+  margin: 0 0 var(--ks-space-3);
+  font-size: var(--ks-font-size-md);
+  line-height: var(--ks-font-line-height-tight);
+}
+
+.pickerSite {
+  min-width: 0;
+}
+
+.pickerSite .frame {
+  min-height: 420px;
+}
+
+/* The steps of a session, in order, as one line that wraps. */
+.runStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ks-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.runStrip > li {
+  counter-increment: step;
+  border: 1px solid var(--ks-color-border);
+  border-radius: var(--ks-radius-full);
+  padding: var(--ks-space-1) var(--ks-space-3);
+  background: var(--ks-color-surface);
+  font-size: var(--ks-font-size-sm);
+}
+
+.runStrip > li::before {
+  content: counter(step) ". ";
+  color: var(--ks-color-text-muted);
+}
+
+.variantInline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--ks-space-4);
+  margin-top: var(--ks-space-4);
 }
 
 .pickerTitle {

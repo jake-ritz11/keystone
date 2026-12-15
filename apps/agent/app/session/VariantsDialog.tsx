@@ -98,3 +98,14 @@ export function VariantsDialog({
     </>
   );
 }
+
+/** The same three choices, inline: on the start screen they apply to the session you start. */
+export function VariantChoices({ variant, onChange }: { variant: Variant; onChange: (v: Variant) => void }) {
+  return (
+    <div className={styles.variantInline}>
+      <Choice label="Planning" value={variant.planning} options={PLANNING} onChange={(planning) => onChange({ ...variant, planning })} />
+      <Choice label="Tool calls" value={variant.visibility} options={VISIBILITY} onChange={(visibility) => onChange({ ...variant, visibility })} />
+      <Choice label="Approval" value={variant.approval} options={APPROVAL} onChange={(approval) => onChange({ ...variant, approval })} />
+    </div>
+  );
+}

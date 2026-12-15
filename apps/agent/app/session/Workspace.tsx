@@ -50,7 +50,23 @@ function pageDocument(workspace: Workspace, page: string, scheme: "light" | "dar
     const target = href.startsWith("#") ? undefined : linkTarget(href, page);
     return target === undefined ? tag : `${start}${quote}${FOLLOW}${encodeURIComponent(target)}${quote}`;
   });
-  return withScheme(linked, scheme);
+  // The workspace holds text files only, so a relative image would ask the app's own server for
+  // it and show a broken image. It gets a labelled placeholder instead; its alt text, or the lack
+  // of it, is left as the agent wrote it.
+  const imaged = linked.replace(/(<img\b[^>]*?\bsrc=)(["'])(.*?)\2/gi, (tag, start: string, quote: string, src: string) =>
+    /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(src) ? tag : `${start}${quote}${placeholder(src)}${quote}`,
+  );
+  return withScheme(imaged, scheme);
+}
+
+/** A grey box the size of a screenshot, named after the file it stands for. */
+function placeholder(name: string): string {
+  const label = name.replace(/[<>&"']/g, "");
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">` +
+    `<rect width="640" height="360" fill="currentColor" fill-opacity="0.08"/>` +
+    `<text x="320" y="185" text-anchor="middle" font-family="sans-serif" font-size="20" fill="currentColor" fill-opacity="0.55">${label}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 interface Frame {
@@ -129,14 +145,15 @@ function PreviewFrame({ doc, title, scheme, onFollow }: { doc: string; title: st
   });
 }
 
-function Preview({ workspace, baseline }: { workspace: Workspace; baseline: Workspace }) {
+/** A workspace's pages, rendered. With a baseline, Now and Before compare the two. */
+export function Preview({ workspace, baseline }: { workspace: Workspace; baseline?: Workspace }) {
   const pages = paths(workspace).filter((p) => p.endsWith(".html"));
   // Open on the home page; the list itself is alphabetical.
   const [page, setPage] = useState(pages.includes("index.html") ? "index.html" : (pages[0] ?? "index.html"));
   const [side, setSide] = useState<"after" | "before">("after");
   const [width, setWidth] = useState<"desktop" | "phone">("desktop");
   const [scheme, setScheme] = useState<"light" | "dark">("light");
-  const source = side === "after" ? workspace : baseline;
+  const source = side === "before" && baseline ? baseline : workspace;
   const doc = useMemo(() => pageDocument(source, page, scheme), [source, page, scheme]);
   // A followed link can lead to a page that doesn't exist; it stays listed while it's shown.
   const listed = pages.includes(page) ? pages : [...pages, page];
@@ -151,16 +168,18 @@ function Preview({ workspace, baseline }: { workspace: Workspace; baseline: Work
             </option>
           ))}
         </Select>
-        <SegmentedControl
-          aria-label="Version"
-          size="sm"
-          value={side}
-          onValueChange={setSide}
-          options={[
-            { value: "after", label: "Now" },
-            { value: "before", label: "Before" },
-          ]}
-        />
+        {baseline && (
+          <SegmentedControl
+            aria-label="Version"
+            size="sm"
+            value={side}
+            onValueChange={setSide}
+            options={[
+              { value: "after", label: "Now" },
+              { value: "before", label: "Before" },
+            ]}
+          />
+        )}
         <SegmentedControl
           aria-label="Color scheme"
           size="sm"

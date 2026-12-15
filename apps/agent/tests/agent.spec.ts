@@ -27,6 +27,18 @@ test("every task has a replay, so each one runs without a key", async ({ page })
   }
 });
 
+test("the start screen shows the site, and its choices set how the session runs", async ({ page }) => {
+  await open(page);
+  const site = page.frameLocator('iframe[title="Preview of index.html"]');
+  await expect(site.locator("h1")).toHaveText("Notes that stay out of the way");
+  // The site's missing screenshot is a placeholder, not a request to the app for a file it lacks.
+  await expect(site.locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml,/);
+
+  await page.getByRole("main").getByLabel("Planning").selectOption({ label: "Plan first" });
+  await startTask(page, "Fix the broken link");
+  await expect(page.getByRole("button", { name: "Approve plan" })).toBeVisible();
+});
+
 test("dark mode: the preview shows the site's own dark mode", async ({ page }) => {
   await open(page);
   await setVariants(page, { approval: "Apply automatically" });

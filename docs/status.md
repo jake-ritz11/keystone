@@ -21,7 +21,16 @@ Built, deployed and passing CI:
   the evals, the variants, the study plan, and the README with screenshots.
 - **Redesign plan.** All six steps in [redesign-proposal.md](redesign-proposal.md) are done.
 
+## Decided (17 December 2026)
+
+- **Demo video:** skipped. The README and case study have no video.
+- **Study:** option (b). It is presented as designed and instrumented, not run.
+- **npm:** not published, and out of the roadmap. The `@keystone-ui` scope on npm belongs to
+  another project, so publishing would need a rename.
+- **`apps/*/AGENTS.md`:** in `.gitignore`.
+
 ## What's left to call it finished
+
 
 Ordered by how much a reviewer would notice it. The first three are the ones that matter.
 

@@ -43,9 +43,9 @@ enforces a daily token budget.
 
 `npm run build:packages` compiles `@keystone-ui/tokens` and `@keystone-ui/ui` into each
 package's `dist/`. The output is ESM with type declarations, plus `tokens.css` and a single
-`styles.css` with scoped class names, so the published packages work in any React setup without
+`styles.css` with scoped class names, so the built packages work in any React setup without
 extra configuration. Smoke tests render every component from the built bundle and type-check a
-consumer against the built declarations. Publish with `npm publish packages/ui/dist`.
+consumer against the built declarations. The packages are not published to npm.
 
 The behavior tests (`apps/docs/tests`) use Playwright to drive the production docs build in
 Chromium and WebKit. They cover keyboard models, focus return, ARIA wiring, light dismiss, and
@@ -114,17 +114,16 @@ test fails if the generated file is stale or if a prop has no JSDoc.
 ## Roadmap
 
 1. **The kit** is built. It has 24 components, two-tier tokens with high contrast, the MCP
-   server, and docs whose props tables are generated from the source. What remains is to
-   publish the packages to npm and to use changesets for the changelog from then on.
+   server, and docs whose props tables are generated from the source.
 2. **An agent interface built on the kit** is built. It is a web app for working with an AI
    agent (plans, tool calls, diffs, approvals, file references you can follow), with each
    interaction idea as a switchable variant. See [docs/phase-2-plan.md](docs/phase-2-plan.md),
    and the reasoning behind each variant in [docs/variants.md](docs/variants.md). It is deployed
    at [keystone-agent-phi.vercel.app](https://keystone-agent-phi.vercel.app) with live mode switched on.
-3. **A user study** has not started. Testers will switch variants and suggest changes in the
-   app, with consent-based logging, and the results will be published as a case study. The
-   plan, measures and data dictionary are in [docs/study-plan.md](docs/study-plan.md), and the
-   instrumentation is built. The app is deployed, so what remains is recruiting.
+3. **A user study** is designed and instrumented, and has not been run. Testers would switch
+   variants and suggest changes in the app, with consent-based logging. The plan, measures and
+   data dictionary are in [docs/study-plan.md](docs/study-plan.md), and the consent screen,
+   logging, ratings and data export are built and tested in the deployed app.
 
 ## License
 

@@ -206,7 +206,7 @@ and a test records the field's value at the moment the dialog opens. It fails wi
 ## What the tests cover
 
 `npm run check` runs before every commit. It runs type checks, unit tests, the design-system
-audit, size budgets for the published packages, the content rules, a production build, and 776
+audit, size budgets for the built packages, the content rules, a production build, and 776
 Playwright test runs across Chromium and WebKit: 706 for the documentation and the components,
 and 70 for the agent app. They include a check of every page at 320 and 375 pixels wide for
 sideways scrolling, tap-target size and text-field size. CI runs the same suite in Firefox and

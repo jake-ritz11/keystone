@@ -64,7 +64,7 @@ Spectrum models contrast as its own axis. Keystone now does both. `prefers-contr
 four combinations.
 
 The third is the W3C token format. The DTCG format reached its first stable version in October
-2025. The published package now ships `tokens.json` in that format, with the two tiers kept as
+2025. The built package ships `tokens.json` in that format, with the two tiers kept as
 references, alongside the CSS and TypeScript.
 
 The fourth is an honest accessibility status. Carbon labels each component with how it was
@@ -104,9 +104,8 @@ would matter most. They are now written up in [Content guidelines](content-guide
 test checks the rules that can be checked mechanically. Writing them showed that the app's error
 messages did not say what to do next, and those messages have since been rewritten.
 
-Some infrastructure is still missing. In rough order of value, the first is changesets and a
-changelog, which matter once the packages are published. Density modes, a Figma kit and an icon
-set come after that, and are of lower value for a system with one person behind it.
+Some infrastructure is still missing: density modes, a Figma kit and an icon set. They are of
+lower value for a system with one person behind it.
 
 ## Agent interfaces
 

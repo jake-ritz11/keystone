@@ -186,7 +186,7 @@ export default function TokensPage() {
           </div>
         ))}
         <p>
-          The published package also ships these as <code>tokens.json</code> in the{" "}
+          The built package also ships these as <code>tokens.json</code> in the{" "}
           <a href="https://www.designtokens.org/">W3C Design Tokens format</a>, for Style Dictionary, Figma plugins
           and other platforms. In that file the semantic colors are kept as references to the palette.
         </p>

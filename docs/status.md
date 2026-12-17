@@ -28,6 +28,9 @@ Built, deployed and passing CI:
 - **npm:** not published, and out of the roadmap. The `@keystone-ui` scope on npm belongs to
   another project, so publishing would need a rename.
 - **`apps/*/AGENTS.md`:** in `.gitignore`.
+- **Manual screen-reader checks:** not run. The 19 stay marked "Not run yet" on the component
+  pages.
+- **Longer live-mode runs:** dropped. Live mode keeps its one smoke test.
 
 ## What's left to call it finished
 

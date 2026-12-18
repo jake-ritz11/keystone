@@ -102,3 +102,15 @@ test("clicking the trigger again toggles it closed", async ({ page }) => {
   await trigger(page).click();
   await expect(menu(page)).toBeHidden();
 });
+
+test("a menu that holds a value checks the chosen option", async ({ page }) => {
+  const sort = page.getByRole("button", { name: /^Sort:/ });
+  const options = page.getByRole("menu", { name: /^Sort:/ });
+  await sort.click();
+  await expect(options.getByRole("menuitemradio", { name: "Newest first" })).toHaveAttribute("aria-checked", "true");
+  await options.getByRole("menuitemradio", { name: "Name" }).click();
+  await expect(sort).toHaveText("Sort: Name");
+  await sort.click();
+  await expect(options.getByRole("menuitemradio", { name: "Name" })).toHaveAttribute("aria-checked", "true");
+  await expect(options.getByRole("menuitemradio", { name: "Newest first" })).toHaveAttribute("aria-checked", "false");
+});

@@ -371,6 +371,11 @@ export const PROPS: Record<string, PropDoc[]> = {
       "type": "\"default\" | \"danger\"",
       "default": "\"default\"",
       "description": "Danger for destructive actions."
+    },
+    {
+      "name": "checked",
+      "type": "boolean",
+      "description": "Makes the item one of a set of options (`menuitemradio`), checked or not, with a check on the checked one. Use it when the menu holds a value, such as a sort order."
     }
   ],
   "TabsProps": [

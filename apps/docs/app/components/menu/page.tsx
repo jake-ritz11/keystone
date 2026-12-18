@@ -9,7 +9,7 @@ export default function MenuPage() {
   return (
     <DocPage
       title="Menu"
-      lede="A list of actions behind a button. Use Select for choosing a value, and links for navigation."
+      lede="A list of actions behind a button, or a short set of options such as a sort order. Use Select for a form field, and links for navigation."
       builtOn={
         <>
           the <code>popover</code> attribute and CSS anchor positioning
@@ -25,7 +25,7 @@ export default function MenuPage() {
         >
           <ActionsMenu />
         </Example>
-        <Example title="Aligned to the end" file="menu/SortMenu.tsx" note="The menu lines up with the right edge of the trigger, and flips if there is no room below.">
+        <Example title="Aligned to the end" file="menu/SortMenu.tsx" note="The menu lines up with the right edge of the trigger, and flips if there is no room below. It holds a value, so its items take checked, and the chosen one keeps a check.">
           <SortMenu />
         </Example>
       </Section>
@@ -57,6 +57,10 @@ export default function MenuPage() {
               arrow keys skip them.
             </>,
             <>Choosing an item, or pressing Escape, returns focus to the trigger.</>,
+            <>
+              An item with <code>checked</code> is a <code>menuitemradio</code> with{" "}
+              <code>aria-checked</code>, so the chosen option is announced as checked.
+            </>,
           ]}
         />
       </Section>

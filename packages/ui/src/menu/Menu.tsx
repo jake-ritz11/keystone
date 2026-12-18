@@ -16,7 +16,14 @@ import {
 import { anchorName, placeFallback, positionedStyle, wireTrigger } from "../popover/anchor";
 import styles from "./Menu.module.css";
 
-const ITEM = '[role="menuitem"]:not([aria-disabled="true"])';
+const ITEM = ':is([role="menuitem"], [role="menuitemradio"]):not([aria-disabled="true"])';
+const GAP = 4;
+
+type Box = { left: number; top: number; right: number; bottom: number };
+
+/** The menu's corner that touches its trigger, so it grows out of the trigger wherever it lands. */
+const originFor = (trigger: DOMRect, menu: Box) =>
+  `${Math.abs(menu.left - trigger.left) <= Math.abs(menu.right - trigger.right) ? "left" : "right"} ${menu.top >= trigger.top ? "top" : "bottom"}`;
 
 const MenuContext = createContext<{ close: () => void } | null>(null);
 
@@ -43,6 +50,8 @@ export function Menu({ trigger, children, align = "start", className, style, ...
   const menuRef = useRef<HTMLDivElement>(null);
   const focusOnOpen = useRef<"first" | "last">("first");
   const [open, setOpen] = useState(false);
+  // The last open menu's size, to predict where it lands before it is laid out.
+  const size = useRef({ width: 200, height: 200 });
 
   const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>(ITEM) ?? []);
   const triggerElement = () => wrapRef.current?.firstElementChild as HTMLElement | null | undefined;
@@ -66,19 +75,42 @@ export function Menu({ trigger, children, align = "start", className, style, ...
   useEffect(() => {
     const menu = menuRef.current;
     if (!menu) return;
+    // Before it shows, the menu has no box yet, so its growth corner is predicted from the trigger,
+    // the last size and the same flips its CSS makes; `onToggle` corrects it from the real box.
+    const onBeforeToggle = (event: Event) => {
+      const trigger = triggerElement();
+      if ((event as ToggleEvent).newState !== "open" || !trigger) return;
+      const t = trigger.getBoundingClientRect();
+      const { width, height } = size.current;
+      const fromLeft = (align === "start") === (getComputedStyle(trigger).direction !== "rtl");
+      let left = fromLeft ? t.left : t.right - width;
+      if (left < 0 || left + width > window.innerWidth) left = fromLeft ? t.right - width : t.left;
+      const below = t.bottom + GAP + height <= window.innerHeight || t.top - GAP - height < 0;
+      const top = below ? t.bottom + GAP : t.top - GAP - height;
+      menu.style.transformOrigin = originFor(t, { left, top, right: left + width, bottom: top + height });
+    };
     const onToggle = (event: Event) => {
       const isOpen = (event as ToggleEvent).newState === "open";
       setOpen(isOpen);
       const trigger = triggerElement();
       if (isOpen) {
-        if (trigger) placeFallback(trigger, menu, "bottom", align, 4);
+        if (trigger) {
+          placeFallback(trigger, menu, "bottom", align, GAP);
+          const box = menu.getBoundingClientRect();
+          size.current = { width: box.width, height: box.height };
+          menu.style.transformOrigin = originFor(trigger.getBoundingClientRect(), box);
+        }
         const list = items();
         (focusOnOpen.current === "last" ? list.at(-1) : list[0])?.focus();
         focusOnOpen.current = "first";
       }
     };
+    menu.addEventListener("beforetoggle", onBeforeToggle);
     menu.addEventListener("toggle", onToggle);
-    return () => menu.removeEventListener("toggle", onToggle);
+    return () => {
+      menu.removeEventListener("beforetoggle", onBeforeToggle);
+      menu.removeEventListener("toggle", onToggle);
+    };
   }, [align]);
 
   /**
@@ -164,11 +196,22 @@ export interface MenuItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   shortcut?: string;
   /** Danger for destructive actions. */
   tone?: "default" | "danger";
+  /**
+   * Makes the item one of a set of options (`menuitemradio`), checked or not, with a check on the
+   * checked one. Use it when the menu holds a value, such as a sort order.
+   */
+  checked?: boolean;
 }
+
+const Check = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 /** A menu action. The menu closes after `onClick` unless the handler calls `preventDefault()`. */
 export const MenuItem = forwardRef<HTMLButtonElement, MenuItemProps>(function MenuItem(
-  { iconStart, shortcut, tone = "default", disabled, className, children, onClick, onPointerMove, onPointerLeave, ...rest },
+  { iconStart, shortcut, tone = "default", checked, disabled, className, children, onClick, onPointerMove, onPointerLeave, ...rest },
   ref,
 ) {
   const menu = useContext(MenuContext);
@@ -176,7 +219,8 @@ export const MenuItem = forwardRef<HTMLButtonElement, MenuItemProps>(function Me
     <button
       ref={ref}
       type="button"
-      role="menuitem"
+      role={checked === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={checked}
       tabIndex={-1}
       // aria-disabled keeps the item announced in place; the arrow keys skip it.
       aria-disabled={disabled || undefined}
@@ -205,6 +249,11 @@ export const MenuItem = forwardRef<HTMLButtonElement, MenuItemProps>(function Me
       )}
       <span className={styles.label}>{children}</span>
       {shortcut && <span className={styles.shortcut}>{shortcut}</span>}
+      {checked !== undefined && (
+        <span className={styles.check} data-checked={checked || undefined} aria-hidden="true">
+          <Check />
+        </span>
+      )}
     </button>
   );
 });

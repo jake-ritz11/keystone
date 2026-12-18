@@ -23,6 +23,17 @@ test("hover shows it after the delay and leaving hides it", async ({ page }) => 
   await expect(tooltip).toBeHidden();
 });
 
+test("moving straight to a neighbor opens it at once, and closes the first", async ({ page }) => {
+  const first = page.getByRole("tooltip", { name: "Saves a copy to your workspace" });
+  const second = page.getByRole("tooltip", { name: "Opens below, and flips if there is no room" });
+  await page.getByRole("button", { name: "Hover or focus me" }).hover();
+  await expect(first).toBeVisible();
+  await page.getByRole("button", { name: "Bottom", exact: true }).hover();
+  // Well under the 500 ms first-hover delay: the neighbor skips it.
+  await expect(second).toBeVisible({ timeout: 250 });
+  await expect(first).toBeHidden();
+});
+
 test("the pointer can move onto the tooltip without it closing (WCAG 1.4.13)", async ({ page }) => {
   const tooltip = page.getByRole("tooltip", { name: "No delay on this one" });
   await page.getByRole("button", { name: "Instant" }).hover();

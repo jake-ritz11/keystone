@@ -150,8 +150,9 @@
     transform: none;
   }
 
+  /* A still ring: aria-busy and the hidden label already say it is working. */
   .spinner {
-    animation-duration: 2s;
+    animation: none;
   }
 }
 

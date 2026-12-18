@@ -75,7 +75,7 @@ const PATTERNS: { pattern: string; where: ReactNode; timing: string; reduced: st
       </>
     ),
     timing: "about a second a turn · linear",
-    reduced: "The step shows a full ring. The spinner slows to one turn every two seconds instead of stopping, since it's the only sign of loading.",
+    reduced: "The step shows a full ring. The spinner stops as a still, open ring; the button stays busy (aria-busy) with its label hidden.",
   },
   {
     pattern: "Draw",

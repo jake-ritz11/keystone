@@ -118,6 +118,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Filtering can drop the scrollbar; the rows keep their width when it does. */
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   padding: var(--ks-space-2);
   scroll-padding-block: var(--ks-space-2);

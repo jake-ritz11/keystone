@@ -20,8 +20,11 @@ export interface TooltipProps {
   delay?: number;
 }
 
-// Once one tooltip has been shown, moving straight to the next one skips the delay.
+// Once one tooltip has been shown, moving straight to the next one skips the delay: while one
+// is open, or for a short window after it closes. The pointer reaches a neighbor while the
+// first tooltip is still in its hide grace period, so "open now" has to count too.
 let lastHiddenAt = 0;
+let closeOpen: (() => void) | null = null;
 const SKIP_DELAY_WINDOW = 300;
 const HIDE_GRACE = 100;
 
@@ -38,10 +41,14 @@ export function Tooltip({ content, children, side = "top", kind = "description",
   const tooltipRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [open, setOpen] = useState(false);
+  const closeSelf = useRef(() => {
+    clearTimeout(timer.current);
+    setOpen(false);
+  });
 
   const show = (wait: number) => {
     clearTimeout(timer.current);
-    const instant = Date.now() - lastHiddenAt < SKIP_DELAY_WINDOW;
+    const instant = closeOpen !== null || Date.now() - lastHiddenAt < SKIP_DELAY_WINDOW;
     timer.current = setTimeout(() => setOpen(true), instant ? 0 : wait);
   };
   const hide = (wait = 0) => {
@@ -60,7 +67,11 @@ export function Tooltip({ content, children, side = "top", kind = "description",
   useEffect(() => {
     const tooltip = tooltipRef.current;
     if (!tooltip) return;
+    const close = closeSelf.current;
     if (open && !tooltip.matches(":popover-open")) {
+      // One tooltip at a time: the neighbor this one replaces closes now, not after its grace.
+      if (closeOpen && closeOpen !== close) closeOpen();
+      closeOpen = close;
       tooltip.showPopover();
       const trigger = wrapRef.current?.firstElementChild;
       if (trigger instanceof HTMLElement) placeFallback(trigger, tooltip, side, "center", 8);
@@ -68,6 +79,7 @@ export function Tooltip({ content, children, side = "top", kind = "description",
       tooltip.hidePopover();
       lastHiddenAt = Date.now();
     }
+    if (!open && closeOpen === close) closeOpen = null;
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -82,7 +94,13 @@ export function Tooltip({ content, children, side = "top", kind = "description",
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [open, side]);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      if (closeOpen === closeSelf.current) closeOpen = null;
+    },
+    [],
+  );
 
   return (
     <>

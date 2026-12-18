@@ -13,7 +13,7 @@ export function SortMenu() {
     <div className="row">
       <Menu align="end" trigger={<Button variant="ghost">Sort: {SORTS[sort]}</Button>}>
         {(Object.keys(SORTS) as Sort[]).map((key) => (
-          <MenuItem key={key} onClick={() => setSort(key)}>
+          <MenuItem key={key} checked={key === sort} onClick={() => setSort(key)}>
             {SORTS[key]}
           </MenuItem>
         ))}

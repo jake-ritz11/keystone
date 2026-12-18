@@ -52,6 +52,19 @@ export function SiteNav() {
   const current = [...foundations, ...components, ...writing].find((link) => link.href === pathname);
 
   const toggle = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+
+  // The closed nav's height, which phones add to the scroll padding so keyboard focus stops
+  // below it. Measured only while closed: open, it covers the page anyway.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const observer = new ResizeObserver(() => {
+      if (!nav.hasAttribute("data-open")) document.documentElement.style.setProperty("--site-nav-height", `${nav.offsetHeight}px`);
+    });
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, []);
 
   // Choosing a page closes the menu.
   useEffect(() => setOpen(false), [pathname]);
@@ -70,7 +83,7 @@ export function SiteNav() {
   }, [open]);
 
   return (
-    <nav className="site-nav" aria-label="Docs" data-open={open || undefined}>
+    <nav ref={navRef} className="site-nav" aria-label="Docs" data-open={open || undefined}>
       <div className="nav-search">
         <DocsSearch />
       </div>

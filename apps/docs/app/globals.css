@@ -9,6 +9,13 @@ html {
   /* Reserve the scrollbar's space on every page, so moving between short and long pages
      doesn't shift the layout sideways. */
   scrollbar-gutter: stable;
+  /* Keyboard focus and anchor jumps stop below the sticky header instead of under it. */
+  scroll-padding-top: var(--site-header-height);
+}
+
+:root {
+  /* The sticky header's height, which the sidebar and scroll padding sit below. */
+  --site-header-height: 57px;
 }
 
 :root[data-theme="light"] {
@@ -134,10 +141,12 @@ kbd {
 
 .site-nav {
   position: sticky;
-  top: 57px;
+  top: var(--site-header-height);
   align-self: start;
-  max-height: calc(100dvh - 57px);
+  max-height: calc(100dvh - var(--site-header-height));
   overflow-y: auto;
+  /* Opening a category can add the scrollbar; the links don't shift sideways when it does. */
+  scrollbar-gutter: stable;
   padding: var(--ks-space-8) var(--ks-space-4);
 }
 
@@ -427,11 +436,15 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* On phones the nav sits behind a Menu button under the header, and opens in place. */
+  /* On phones the nav sits behind a Menu button under the header and stays there as the page
+     scrolls, so search is in reach halfway down. Open, it scrolls within the screen. */
+  html {
+    scroll-padding-top: calc(var(--site-header-height) + var(--site-nav-height, 0px));
+  }
+
   .site-nav {
-    position: static;
-    max-height: none;
-    overflow: visible;
+    z-index: 4;
+    background: var(--ks-color-bg);
     border-bottom: 1px solid var(--ks-color-border);
     padding: var(--ks-space-2) var(--ks-space-4);
   }
@@ -457,6 +470,9 @@ main {
 
 .doc {
   max-width: 820px;
+  /* Rows inside a page lay out from the page column's width, not the screen's: the sidebar
+     takes 220px of the screen on a wide window. */
+  container: doc / inline-size;
 }
 
 h1,
@@ -995,7 +1011,7 @@ h3 {
   border-radius: var(--ks-radius-sm);
 }
 
-@media (max-width: 40rem) {
+@container doc (width < 30rem) {
   .palette-row {
     grid-template-columns: 1fr;
   }
@@ -1169,7 +1185,7 @@ h3 {
   }
 }
 
-@media (max-width: 767px) {
+@container doc (width < 560px) {
   .token-row,
   .type-row,
   .motion-row {

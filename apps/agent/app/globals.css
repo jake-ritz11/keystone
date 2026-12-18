@@ -6,6 +6,8 @@
 
 html {
   color-scheme: light dark;
+  /* The picker scrolls the page and a session doesn't; the header holds still between them. */
+  scrollbar-gutter: stable;
 }
 
 :root[data-theme="light"] {
@@ -39,6 +41,19 @@ a:focus-visible {
   border-radius: var(--ks-radius-sm);
   outline: 2px solid var(--ks-color-focus);
   outline-offset: 2px;
+}
+
+/* See ThemeToggle. */
+.theme-label {
+  display: inline-grid;
+}
+
+.theme-label > span {
+  grid-area: 1 / 1;
+}
+
+.theme-label > span:not([data-current]) {
+  visibility: hidden;
 }
 
 code,

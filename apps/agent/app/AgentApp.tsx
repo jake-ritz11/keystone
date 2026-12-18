@@ -91,7 +91,7 @@ function Shell({ fast }: { fast: boolean }) {
         </div>
         <div className={styles.headerActions}>
           {!task && (
-            <ModeSwitch mode={mode} live={server?.live ?? false} onChange={setMode} />
+            <ModeSwitch mode={mode} live={server === null ? null : server.live} onChange={setMode} />
           )}
           {task && (
             <Button variant="ghost" size="sm" onClick={() => setTask(null)}>
@@ -126,10 +126,19 @@ function Shell({ fast }: { fast: boolean }) {
   );
 }
 
-/** Replay or live. Live is offered only when the server has a key; the tooltip says why. */
-function ModeSwitch({ mode, live, onChange }: { mode: "replay" | "live"; live: boolean; onChange: (m: "replay" | "live") => void }) {
+const MODE_TIP = {
+  checking: "Checking whether live mode is set up…",
+  on: "Live sessions call Claude and cost tokens.",
+  off: "Live mode needs ANTHROPIC_API_KEY on the server.",
+};
+
+/**
+ * Replay or live. Live is offered only when the server has a key; the tooltip says why. `live` is
+ * null until the server has answered, which is not the same as no.
+ */
+function ModeSwitch({ mode, live, onChange }: { mode: "replay" | "live"; live: boolean | null; onChange: (m: "replay" | "live") => void }) {
   return (
-    <Tooltip content={live ? "Live sessions call Claude and cost tokens." : "Live mode needs ANTHROPIC_API_KEY on the server."}>
+    <Tooltip content={MODE_TIP[live === null ? "checking" : live ? "on" : "off"]}>
       <SegmentedControl
         aria-label="Mode"
         size="sm"
@@ -137,7 +146,7 @@ function ModeSwitch({ mode, live, onChange }: { mode: "replay" | "live"; live: b
         onValueChange={onChange}
         options={[
           { value: "replay", label: "Replay" },
-          { value: "live", label: "Live", disabled: !live },
+          { value: "live", label: "Live", disabled: live !== true },
         ]}
       />
     </Tooltip>

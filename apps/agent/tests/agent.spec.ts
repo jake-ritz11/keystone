@@ -257,7 +257,9 @@ test("the app fits the window on desktop and never scrolls sideways on a phone",
   const overflow = () =>
     page.evaluate(() => ({
       y: document.documentElement.scrollHeight - window.innerHeight,
-      x: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      // The root reserves a scrollbar gutter, which can leave scrollWidth short of clientWidth;
+      // only a positive difference is a sideways scroll.
+      x: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
     }));
   expect(await overflow()).toEqual({ y: 0, x: 0 });
   await page.setViewportSize({ width: 390, height: 844 });

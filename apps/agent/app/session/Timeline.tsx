@@ -1,6 +1,6 @@
 "use client";
 
-import { canRestore, changesSince, type Action, type Item, type SessionState, type ToolItem } from "@keystone-ui/agent-core";
+import { canRestore, canUndo, changesSince, type Action, type Item, type SessionState, type ToolItem } from "@keystone-ui/agent-core";
 import { useEffect, useRef, useState } from "react";
 import { Button, Disclosure, Shimmer, StreamingText } from "@keystone-ui/ui";
 import { isWrite, summarize, describeTool } from "./describe";
@@ -51,6 +51,12 @@ function Entry({ row, live, state, dispatch }: { row: Row; live: boolean; state:
       return (
         <>
           <p className={styles.user}>{row.text}</p>
+          {/* Under a message the agent hasn't started answering: queued, on its way, or failed. */}
+          {row.delivery && (
+            <p className={styles.delivery} data-delivery={row.delivery}>
+              {DELIVERY[row.delivery]}
+            </p>
+          )}
           {canRestore(state, row.id) && <Checkpoint state={state} messageId={row.id} dispatch={dispatch} />}
         </>
       );
@@ -80,9 +86,16 @@ function Entry({ row, live, state, dispatch }: { row: Row; live: boolean; state:
         </Disclosure>
       );
     case "tool":
-      return <ToolRow item={row} approval={state.variant.approval} dispatch={dispatch} />;
+      return <ToolRow item={row} approval={state.variant.approval} undoable={canUndo(state, row.id)} dispatch={dispatch} />;
   }
 }
+
+const DELIVERY = {
+  queued: "Queued. Goes with the agent's next step.",
+  sending: "Sending…",
+  // The Try again button sits in the status row, which covers a failed step with no message too.
+  failed: "Not sent. Try again below.",
+} as const;
 
 /**
  * The files as they were when this message was sent. Opening it previews what restoring would

@@ -83,3 +83,26 @@ test("live mode: a route error is shown, not thrown, with a way to start again",
   await expect.poll(() => turns).toBe(2);
   await expect(status(page)).toHaveText("Stopped by an error");
 });
+
+test("live mode: a failed turn can be tried again, and the draft in the composer stays", async ({ page }) => {
+  let turns = 0;
+  await page.route("**/api/turn", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { live: true, model: "claude-opus-5-5" } });
+    turns++;
+    if (turns === 1) return route.fulfill({ status: 500, json: { error: "The model is overloaded." } });
+    return route.fulfill({ body: turn([{ text: "Fixed it." }], "end_turn"), contentType: "text/event-stream" });
+  });
+  await open(page);
+  await page.getByRole("radiogroup", { name: "Mode" }).getByRole("radio", { name: "Live" }).click();
+  await page.getByRole("button", { name: /Fix the broken link/ }).click();
+  await expect(status(page)).toHaveText("Stopped by an error");
+  await expect(page.getByText("Not sent. Try again below.")).toBeVisible();
+  const composer = page.getByRole("textbox", { name: "Message the agent" });
+  await composer.fill("Also check the footer");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(status(page)).toHaveText("Done");
+  expect(turns).toBe(2);
+  await expect(page.getByText("Fixed it.")).toBeVisible();
+  await expect(page.getByText("Not sent. Try again below.")).toHaveCount(0);
+  await expect(composer).toHaveValue("Also check the footer");
+});

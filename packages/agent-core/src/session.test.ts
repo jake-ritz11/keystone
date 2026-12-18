@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type Anthropic from "@anthropic-ai/sdk";
-import { canRestore, changesSince, createSession, reduce, type Action, type SessionState, type Variant } from "./session.ts";
+import { canRestore, canRetry, canUndo, changesSince, createSession, reduce, type Action, type SessionState, type Variant } from "./session.ts";
 import type { Workspace } from "./workspace.ts";
 
 const WS: Workspace = {
@@ -254,4 +254,61 @@ test("restore waits until nothing is in flight", () => {
   assert.equal(s.status, "ready");
   assert.equal(canRestore(s, "user-1"), false);
   assert.equal(reduce(s, { type: "restore", id: "user-1" }), s);
+});
+
+test("only the newest applied edit to a file can be undone", () => {
+  let s = turn(start({ approval: "auto" }), [
+    { tool: "edit_file", id: "e1", input: { path: "index.html", old_text: "abuot", new_text: "about" } },
+    { tool: "edit_file", id: "e2", input: { path: "index.html", old_text: "About", new_text: "About us" } },
+    { tool: "edit_file", id: "e3", input: { path: "styles.css", old_text: "black", new_text: "navy" } },
+  ]);
+  assert.equal(canUndo(s, "e1"), false);
+  assert.equal(canUndo(s, "e2"), true);
+  assert.equal(canUndo(s, "e3"), true);
+  // Undoing the older edit is refused, so the newer one isn't wiped with it.
+  const refused = reduce(s, { type: "undo", id: "e1" });
+  assert.equal(refused, s);
+  s = reduce(s, { type: "undo", id: "e2" });
+  assert.equal(s.workspace["index.html"], '<a href="about.html">About</a>\n');
+  assert.equal(canUndo(s, "e1"), true);
+  s = reduce(s, { type: "undo", id: "e1" });
+  assert.equal(s.workspace["index.html"], WS["index.html"]);
+});
+
+test("a failed turn can be sent again, unchanged, and the message says where it stands", () => {
+  let s = start();
+  assert.equal((s.items[0] as { delivery?: string }).delivery, "sending");
+  s = run(s, { type: "turn_start" }, { type: "stream", event: { type: "turn_error", message: "Network down" } });
+  assert.equal(s.status, "error");
+  assert.equal(canRetry(s), true);
+  assert.equal((s.items[0] as { delivery?: string }).delivery, "failed");
+  const before = s.messages;
+  s = reduce(s, { type: "retry" });
+  assert.equal(s.status, "ready");
+  assert.notEqual(s.messages, before);
+  assert.deepEqual(s.messages, before);
+  assert.equal((s.items[0] as { delivery?: string }).delivery, "sending");
+  s = turn(s, [{ text: "Fixed." }], "end_turn");
+  assert.equal(s.status, "done");
+  assert.equal((s.items[0] as { delivery?: string }).delivery, undefined);
+  assertValidConversation(s.messages);
+});
+
+test("a refusal can't be retried: the last message is the model's", () => {
+  const s = turn(start(), [{ text: "No." }], "refusal");
+  assert.equal(s.status, "error");
+  assert.equal(canRetry(s), false);
+  assert.equal(reduce(s, { type: "retry" }), s);
+});
+
+test("a note is queued until it goes with the next step", () => {
+  let s = turn(start(), [{ tool: "edit_file", id: "e1", input: { path: "index.html", old_text: "abuot", new_text: "about" } }]);
+  assert.equal(s.status, "waiting");
+  s = reduce(s, { type: "note", text: "Check the footer too" });
+  const note = () => s.items.find((i) => i.type === "user" && i.text === "Check the footer too") as { delivery?: string };
+  assert.equal(note().delivery, "queued");
+  s = reduce(s, { type: "approve", id: "e1" });
+  assert.equal(note().delivery, "sending");
+  s = turn(s, [{ text: "Done." }], "end_turn");
+  assert.equal(note().delivery, undefined);
 });

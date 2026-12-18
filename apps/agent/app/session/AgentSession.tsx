@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, SegmentedControl, type CommandItem } from "@keystone-ui/ui";
-import { paths, SAMPLE_SITE, studyEvent, type Action, type SampleTask, type SessionState, type StudyEvent, type Transport, type Variant } from "@keystone-ui/agent-core";
+import { canRetry, paths, SAMPLE_SITE, studyEvent, type Action, type SampleTask, type SessionState, type StudyEvent, type Transport, type Variant } from "@keystone-ui/agent-core";
 import type { Citation } from "./cite";
 import { CiteContext } from "./RichText";
 import { RatingCard } from "../study/RatingCard";
@@ -211,6 +211,12 @@ export function AgentSession({
                 {STATUS_TEXT[state.status] ?? ""}
               </p>
               {doing && <span className={styles.statusDetail}>{doing}</span>}
+              {/* A request that failed can go again as it was; the conversation and the draft stay. */}
+              {canRetry(state) && (
+                <button type="button" className={styles.restart} onClick={() => dispatch({ type: "retry" })}>
+                  Try again
+                </button>
+              )}
               {/* An error or a stop says what to do next, here and not only in the command menu. */}
               {(state.status === "error" || state.status === "stopped") && onRestart && (
                 <button type="button" className={styles.restart} onClick={onRestart}>

@@ -8,7 +8,8 @@ import { describeTool, isWrite, STATUS, toolPath } from "./describe";
 import styles from "./session.module.css";
 
 /** One tool call. Reads expand to show their output; writes show their diff and decision. */
-export function ToolRow({ item, approval, dispatch }: { item: ToolItem; approval: Approval; dispatch: (a: Action) => void }) {
+/** `undoable`: this is the newest applied edit to its file, so undoing it alone is safe. */
+export function ToolRow({ item, approval, undoable, dispatch }: { item: ToolItem; approval: Approval; undoable: boolean; dispatch: (a: Action) => void }) {
   const log = useSessionLog();
   const status = STATUS[item.status];
   const badge = status && !(item.status === "applied" && approval === "auto") && (
@@ -17,7 +18,7 @@ export function ToolRow({ item, approval, dispatch }: { item: ToolItem; approval
     </Badge>
   );
 
-  if (isWrite(item)) return <WriteRow item={item} badge={badge} dispatch={dispatch} />;
+  if (isWrite(item)) return <WriteRow item={item} badge={badge} undoable={undoable} dispatch={dispatch} />;
 
   return (
     <Disclosure summary={<Shimmer active={item.status === "streaming"}>{describeTool(item)}</Shimmer>} meta={badge || undefined} onOpenChange={(open) => open && log({ kind: "expand", data: { tool: item.name } })}>
@@ -28,7 +29,7 @@ export function ToolRow({ item, approval, dispatch }: { item: ToolItem; approval
   );
 }
 
-function WriteRow({ item, badge, dispatch }: { item: ToolItem; badge: React.ReactNode; dispatch: (a: Action) => void }) {
+function WriteRow({ item, badge, undoable, dispatch }: { item: ToolItem; badge: React.ReactNode; undoable: boolean; dispatch: (a: Action) => void }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
 
@@ -62,7 +63,7 @@ function WriteRow({ item, badge, dispatch }: { item: ToolItem; badge: React.Reac
       <>
         {item.unreviewed && <Badge tone="accent">Unreviewed</Badge>}
         {badge}
-        {item.status === "applied" && (
+        {undoable && (
           <Button size="sm" variant="ghost" onClick={() => dispatch({ type: "undo", id: item.id })}>
             Undo
           </Button>

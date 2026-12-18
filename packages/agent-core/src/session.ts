@@ -53,8 +53,15 @@ export interface ToolItem {
   turn: number;
 }
 
+/**
+ * Where a user's message or note stands. Queued: a note waiting for the agent's next step.
+ * Sending: in a request that hasn't streamed anything back yet. Failed: that request failed.
+ * Absent once the agent has started answering.
+ */
+export type Delivery = "queued" | "sending" | "failed";
+
 export type Item =
-  | { type: "user"; id: string; text: string }
+  | { type: "user"; id: string; text: string; delivery?: Delivery }
   | { type: "text"; id: string; text: string; streaming: boolean; turn: number }
   | { type: "progress"; id: string; text: string; turn: number }
   | ToolItem
@@ -90,6 +97,8 @@ export interface SessionState {
   /** The files as they were when each message was sent, by the message's item id. */
   checkpoints: Record<string, Workspace>;
   error?: string;
+  /** The error is a request that failed before the model answered, so it can be sent again. */
+  retryable?: boolean;
 }
 
 /** Normalized stream events: what the live route and the replays both produce. */
@@ -113,6 +122,8 @@ export type Action =
   | { type: "review_done" }
   | { type: "note"; text: string }
   | { type: "interrupt" }
+  /** Sends the turn that failed again, unchanged. */
+  | { type: "retry" }
   | { type: "set_variant"; variant: Variant };
 
 export function createSession(workspace: Workspace, variant: Variant = DEFAULT_VARIANT): SessionState {
@@ -156,9 +167,10 @@ export function reduce(state: SessionState, action: Action): SessionState {
         ...state,
         status: "ready",
         error: undefined,
+        retryable: undefined,
         notes: [],
         messages: [...state.messages, { role: "user", content: [...notes, text].join("\n\n") }],
-        items: [...state.items, { type: "user", id: userId, text }],
+        items: [...redeliver(state.items, "queued", "sending"), { type: "user", id: userId, text, delivery: "sending" }],
         checkpoints: { ...state.checkpoints, [userId]: state.workspace },
         seq: state.seq + 1,
       };
@@ -167,8 +179,12 @@ export function reduce(state: SessionState, action: Action): SessionState {
     case "turn_start":
       return { ...state, status: "streaming", turn: state.turn + 1, blocks: {} };
 
-    case "stream":
-      return onStream(state, action.event);
+    case "stream": {
+      const next = onStream(state, action.event);
+      if (state.status !== "streaming") return next;
+      // The first thing streamed back is the proof a message arrived; an error is the proof it didn't.
+      return { ...next, items: redeliver(next.items, "sending", action.event.type === "turn_error" ? "failed" : undefined) };
+    }
 
     case "approve":
     case "reject": {
@@ -204,7 +220,7 @@ export function reduce(state: SessionState, action: Action): SessionState {
 
     case "undo": {
       const item = state.items.find((i): i is ToolItem => i.type === "tool" && i.id === action.id);
-      if (!item?.change || item.status !== "applied") return state;
+      if (!item?.change || !canUndo(state, action.id)) return state;
       const next = updateItem({ ...state, workspace: applyChange(state.workspace, revertChange(item.change)) }, item.id, (i) => ({
         ...(i as ToolItem),
         status: "reverted",
@@ -251,7 +267,7 @@ export function reduce(state: SessionState, action: Action): SessionState {
       return {
         ...state,
         notes: [...state.notes, text],
-        items: [...state.items, { type: "user", id: id(state, "note"), text }],
+        items: [...state.items, { type: "user", id: id(state, "note"), text, delivery: "queued" }],
         seq: state.seq + 1,
       };
     }
@@ -262,7 +278,8 @@ export function reduce(state: SessionState, action: Action): SessionState {
         const items = state.items
           .filter((i) => !(i.type === "tool" && i.turn === state.turn && i.status === "streaming"))
           .map((i) => (i.type === "text" && i.streaming ? { ...i, streaming: false } : i));
-        return { ...state, status: "stopped", items: [...items, notice(state, "info", "Stopped. Send a message to continue.")], seq: state.seq + 1 };
+        // A message that never got an answer stays in the history and goes with the next one.
+        return { ...state, status: "stopped", items: [...redeliver(items, "sending", undefined), notice(state, "info", "Stopped. Send a message to continue.")], seq: state.seq + 1 };
       }
       if (state.status === "waiting") {
         let next = state;
@@ -279,6 +296,16 @@ export function reduce(state: SessionState, action: Action): SessionState {
       return state;
     }
 
+    case "retry": {
+      if (!canRetry(state)) return state;
+      // The failed turn never reached the history, so the same messages go again. A new array,
+      // with the same contents, so a driver keyed on it sends exactly one more turn.
+      const items = state.items
+        .filter((i) => !(i.type === "tool" && i.turn === state.turn && i.status === "streaming"))
+        .map((i) => (i.type === "text" && i.streaming ? { ...i, streaming: false } : i));
+      return { ...state, status: "ready", error: undefined, retryable: undefined, messages: [...state.messages], items: redeliver(items, "failed", "sending") };
+    }
+
     case "set_variant": {
       // Only between runs: switching approval mode mid-turn would strand pending calls.
       if (state.status === "streaming" || state.status === "waiting") return state;
@@ -288,6 +315,11 @@ export function reduce(state: SessionState, action: Action): SessionState {
 }
 
 const notice = (state: SessionState, tone: "info" | "danger", text: string): Item => ({ type: "notice", id: id(state, "notice"), tone, text });
+
+/** Moves user items from one delivery state to another (or to none). */
+function redeliver(items: Item[], from: Delivery, to: Delivery | undefined): Item[] {
+  return items.map((i) => (i.type === "user" && i.delivery === from ? { ...i, delivery: to } : i));
+}
 
 function withBlock(state: SessionState, index: number, item: Item): SessionState {
   return { ...state, items: [...state.items, item], blocks: { ...state.blocks, [index]: item.id }, seq: state.seq + 1 };
@@ -325,7 +357,7 @@ function onStream(state: SessionState, event: StreamEvent): SessionState {
       return updateItem(state, target, (i) => (i.type === "tool" ? { ...i, partialInput: i.partialInput + event.json } : i));
     }
     case "turn_error":
-      return { ...state, status: "error", error: event.message, items: [...state.items, notice(state, "danger", event.message)], seq: state.seq + 1 };
+      return { ...state, status: "error", error: event.message, retryable: true, items: [...state.items, notice(state, "danger", event.message)], seq: state.seq + 1 };
     case "turn_end":
       return onTurnEnd(state, event.message);
   }
@@ -454,14 +486,14 @@ function appendResults(state: SessionState, turn: number): SessionState {
     ...(item.status === "failed" ? { is_error: true } : {}),
   }));
   const notes: Anthropic.ContentBlockParam[] = state.notes.map((text) => ({ type: "text", text: `Note from the user: ${text}` }));
-  return { ...state, notes: [], messages: [...state.messages, { role: "user", content: [...results, ...notes] }] };
+  return { ...state, notes: [], items: redeliver(state.items, "queued", "sending"), messages: [...state.messages, { role: "user", content: [...results, ...notes] }] };
 }
 
 function finish(state: SessionState): SessionState {
   if (state.notes.length > 0) {
     // Notes that arrived during the last turn would otherwise be lost: send them on.
     const content = state.notes.map((text) => `Note from the user: ${text}`).join("\n\n");
-    return { ...state, notes: [], status: "ready", messages: [...state.messages, { role: "user", content }] };
+    return { ...state, notes: [], status: "ready", items: redeliver(state.items, "queued", "sending"), messages: [...state.messages, { role: "user", content }] };
   }
   const unreviewed = state.items.some((i) => i.type === "tool" && i.unreviewed);
   return { ...state, status: unreviewed ? "review" : "done" };
@@ -469,6 +501,28 @@ function finish(state: SessionState): SessionState {
 
 /** States where nothing is in flight, so files can be restored. */
 const RESTING: Status[] = ["done", "review", "stopped", "error"];
+
+/**
+ * Whether an applied edit can be undone on its own: only the newest applied edit to its file.
+ * Undo writes the file back to how it was before the edit, so undoing an older one would also
+ * wipe every later edit to that file.
+ */
+export function canUndo(state: SessionState, itemId: string): boolean {
+  const index = state.items.findIndex((i) => i.id === itemId);
+  const item = state.items[index];
+  if (item?.type !== "tool" || item.status !== "applied" || !item.change) return false;
+  const path = item.change.path;
+  return !state.items.slice(index + 1).some((i) => i.type === "tool" && i.status === "applied" && i.change?.path === path);
+}
+
+/**
+ * Whether the turn that failed can be sent again as it was: the request failed before the model
+ * answered, so the turn left no message in the history. A refusal or a cut-off answer did leave
+ * one; sending the same request again isn't a retry of anything.
+ */
+export function canRetry(state: SessionState): boolean {
+  return state.status === "error" && state.retryable === true;
+}
 
 /** Changes still applied that came after a message: what restoring to it would undo. */
 export function changesSince(state: SessionState, messageId: string): ToolItem[] {

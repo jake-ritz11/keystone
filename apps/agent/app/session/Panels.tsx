@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { appliedChanges, diffHunks, diffStats, paths, unifiedDiff, type Action, type FileChange, type SessionState } from "@keystone-ui/agent-core";
+import { appliedChanges, canUndo, diffHunks, diffStats, paths, unifiedDiff, type Action, type FileChange, type SessionState } from "@keystone-ui/agent-core";
 import { Badge, Button, DiffView, Textarea } from "@keystone-ui/ui";
 import styles from "./session.module.css";
 
@@ -91,9 +91,12 @@ export function ReviewPanel({ state, dispatch }: { state: SessionState; dispatch
           path={item.change!.path}
           hunks={diffHunks(item.change!.before, item.change!.after)}
           actions={
-            <Button size="sm" variant="ghost" onClick={() => dispatch({ type: "undo", id: item.id })}>
-              Undo
-            </Button>
+            // Only the newest edit to a file: undoing an older one would wipe the newer ones too.
+            canUndo(state, item.id) && (
+              <Button size="sm" variant="ghost" onClick={() => dispatch({ type: "undo", id: item.id })}>
+                Undo
+              </Button>
+            )
           }
         />
       ))}

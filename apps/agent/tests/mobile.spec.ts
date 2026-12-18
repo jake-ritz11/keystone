@@ -25,7 +25,8 @@ function overflowing(page: Page) {
       if (style.visibility === "hidden" || style.display === "none" || style.position === "fixed") continue;
       out.push(`${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).split(" ")[0]}` : ""} right=${Math.round(box.right)}`);
     }
-    return { page: document.documentElement.scrollWidth - width, elements: out.slice(0, 5) };
+    // Only a positive difference scrolls; the root's reserved scrollbar gutter can make it negative.
+    return { page: Math.max(0, document.documentElement.scrollWidth - width), elements: out.slice(0, 5) };
   });
 }
 

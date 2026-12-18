@@ -28,8 +28,10 @@
   font-weight: var(--ks-font-weight-semibold);
 }
 
+/* The container every layout switch below measures, so a pane decides from its own width. */
 .main {
   min-height: 0;
+  container: main / inline-size;
 }
 
 /* Task picker */
@@ -44,7 +46,7 @@
 }
 
 /* The tasks and choices beside the site they act on, once there's room for both. */
-@media (min-width: 1024px) {
+@container main (min-width: 1024px) {
   .picker {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
@@ -109,7 +111,7 @@
 
 .tasks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: var(--ks-space-3);
   margin: var(--ks-space-6) 0 0;
   padding: 0;
@@ -204,6 +206,8 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   padding: var(--ks-space-5);
+  /* Inherited by everything in the transcript: a long URL or path wraps instead of widening it. */
+  overflow-wrap: anywhere;
   /* Room for the sticky plan, measured in AgentSession. */
   scroll-padding-block-start: calc(var(--plan-height, 0px) + var(--ks-space-2) + var(--ks-space-3));
 }
@@ -335,7 +339,7 @@
  * Narrow: one pane at a time, each the full height, switched at the top, rather than the
  * workspace stacked a long scroll below the composer.
  */
-@media (max-width: 900px) {
+@container main (max-width: 900px) {
   .session {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -372,8 +376,8 @@
 .entry,
 .review {
   transition:
-    opacity var(--ks-motion-duration-slow) var(--ks-motion-easing-standard),
-    translate var(--ks-motion-duration-slow) var(--ks-motion-easing-standard);
+    opacity var(--ks-motion-duration-normal) var(--ks-motion-easing-standard),
+    translate var(--ks-motion-duration-normal) var(--ks-motion-easing-standard);
 }
 
 @starting-style {
@@ -423,6 +427,31 @@
   font-size: var(--ks-font-size-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/*
+ * Under a message the agent hasn't answered yet. "Sending…" waits a beat before it shows, so a
+ * fast answer never flashes it; the line it holds is where the answer's first row lands.
+ */
+.delivery {
+  margin: var(--ks-space-1) 0 0;
+  color: var(--ks-color-text-muted);
+  font-size: var(--ks-font-size-xs);
+  text-align: end;
+}
+
+.delivery[data-delivery="sending"] {
+  transition: opacity var(--ks-motion-duration-normal) var(--ks-motion-easing-standard) calc(2 * var(--ks-motion-duration-normal));
+}
+
+@starting-style {
+  .delivery[data-delivery="sending"] {
+    opacity: 0;
+  }
+}
+
+.delivery[data-delivery="failed"] {
+  color: var(--ks-color-danger);
 }
 
 .notice[data-tone="danger"] {
@@ -607,6 +636,10 @@
   gap: var(--ks-space-2);
 }
 
+.step > span:last-child {
+  min-width: 0;
+}
+
 .stepMark {
   display: inline-flex;
   flex-shrink: 0;
@@ -730,6 +763,7 @@
 .workspacePanel {
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .preview {
@@ -882,6 +916,7 @@
 
   .task,
   .jump,
+  .delivery,
   .frame,
   .entry,
   .review,

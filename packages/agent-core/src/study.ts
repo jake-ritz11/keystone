@@ -5,7 +5,7 @@
  * not the reason. The only free text in a record is a suggestion the participant writes for the
  * study on purpose.
  */
-import { canRestore, changesSince, type Action, type SessionState, type ToolItem, type Variant } from "./session.ts";
+import { canRestore, canUndo, changesSince, type Action, type SessionState, type ToolItem, type Variant } from "./session.ts";
 
 export type StudyEventKind =
   | "turn_start"
@@ -94,7 +94,7 @@ export function studyEvent(action: Action, before: SessionState, t: number): Stu
     case "reject":
     case "undo": {
       const item = tool(before, action.id);
-      const applies = action.type === "undo" ? item?.status === "applied" : item?.status === "awaiting";
+      const applies = action.type === "undo" ? canUndo(before, action.id) : item?.status === "awaiting";
       if (!item || !applies) return null;
       const data: Record<string, string | number | boolean> = { tool: item.name, added: item.stats?.added ?? 0, removed: item.stats?.removed ?? 0 };
       if (action.type === "reject") {

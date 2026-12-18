@@ -58,7 +58,15 @@ export function ThemeToggle() {
 
   return (
     <Button variant="secondary" size="sm" onClick={next} aria-label={`Theme: ${choice}. Change theme`}>
-      Theme: {choice}
+      {/* All three labels share one cell, so the button is as wide as the longest and the header
+          beside it never moves; only the current one is visible. */}
+      <span className="theme-label">
+        {ORDER.map((c) => (
+          <span key={c} data-current={c === choice || undefined}>
+            Theme: {c}
+          </span>
+        ))}
+      </span>
     </Button>
   );
 }
